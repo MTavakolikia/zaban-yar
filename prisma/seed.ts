@@ -902,6 +902,456 @@ async function seedCmsPages() {
   console.log(`   ✅ ${pages.length} CMS pages seeded`);
 }
 
+async function seedStudentProfiles() {
+  console.log('🎓 Seeding student profiles...');
+  const students = await prisma.user.findMany({ where: { role: { in: ['STUDENT', 'VISITOR'] } }, select: { id: true } });
+  const proficiencyLevels = ['BEGINNER', 'ELEMENTARY', 'INTERMEDIATE', 'UPPER_INTERMEDIATE', 'ADVANCED'];
+  const targetLanguages = LANGUAGES.map(l => l.code);
+  const goals = ['مکالمه روزمره', 'آمادگی آیلتس', 'مهاجرت', 'تجارت', 'سفر', 'تحصیل'];
+  let created = 0;
+  for (const u of students) {
+    const exists = await prisma.studentProfile.findUnique({ where: { userId: u.id } });
+    if (exists) continue;
+    await prisma.studentProfile.create({
+      data: {
+        userId: u.id,
+        targetLanguage: targetLanguages[Math.floor(Math.random() * targetLanguages.length)],
+        proficiencyLevel: proficiencyLevels[Math.floor(Math.random() * proficiencyLevels.length)],
+        learningGoals: goals[Math.floor(Math.random() * goals.length)],
+        preferredStyle: ['تعاملی', 'ساختارمند', 'غوطه‌ور'][Math.floor(Math.random()*3)],
+        weeklyBudget: [50, 100, 200, 300][Math.floor(Math.random()*4)],
+        xp: Math.floor(Math.random() * 5000),
+        level: Math.floor(Math.random() * 10) + 1,
+        streak: Math.floor(Math.random() * 30),
+        longestStreak: Math.floor(Math.random() * 60) + 5,
+        totalStudyTime: Math.floor(Math.random() * 10000),
+        lessonsCompleted: Math.floor(Math.random() * 100),
+      },
+    });
+    created++;
+  }
+  console.log(`   ✅ ${created} student profiles seeded`);
+}
+
+async function seedWallets() {
+  console.log('💰 Seeding wallets...');
+  const users = await prisma.user.findMany({ select: { id: true } });
+  let created = 0;
+  for (const u of users) {
+    const exists = await prisma.wallet.findUnique({ where: { userId: u.id } });
+    if (exists) continue;
+    await prisma.wallet.create({
+      data: {
+        userId: u.id,
+        balance: Math.floor(Math.random() * 50000) / 100, // 0-500 USD
+        currency: 'USD',
+      },
+    });
+    created++;
+  }
+  console.log(`   ✅ ${created} wallets seeded`);
+}
+
+async function seedCoupons() {
+  console.log('🎟️  Seeding coupons...');
+  const coupons = [
+    { code: 'WELCOME20', type: 'PERCENT', value: 20, minAmount: 20, maxUses: 1000, description: '20% off first lesson' },
+    { code: 'SAVE10', type: 'FIXED', value: 10, minAmount: 30, maxUses: 500, description: '$10 off orders over $30' },
+    { code: 'STUDENT15', type: 'PERCENT', value: 15, minAmount: 0, maxUses: 200, description: 'Student discount 15%' },
+    { code: 'NEWYEAR50', type: 'PERCENT', value: 50, minAmount: 50, maxUses: 100, description: 'New Year 50% off' },
+    { code: 'FREETRIAL', type: 'FIXED', value: 15, minAmount: 15, maxUses: 1000, description: 'Free trial lesson' },
+    { code: 'SUMMER25', type: 'PERCENT', value: 25, minAmount: 25, maxUses: 300, description: 'Summer sale 25%' },
+    { code: 'REFER10', type: 'FIXED', value: 10, minAmount: 20, maxUses: 1000, description: 'Referral reward' },
+    { code: 'VIP30', type: 'PERCENT', value: 30, minAmount: 100, maxUses: 50, description: 'VIP 30% off' },
+    { code: 'FLASH5', type: 'FIXED', value: 5, minAmount: 10, maxUses: 2000, description: '$5 flash discount' },
+    { code: 'BUNDLE40', type: 'PERCENT', value: 40, minAmount: 80, maxUses: 100, description: 'Bundle 40% off' },
+  ];
+  let created = 0;
+  for (const c of coupons) {
+    const exists = await prisma.coupon.findUnique({ where: { code: c.code } });
+    if (exists) continue;
+    await prisma.coupon.create({
+      data: {
+        code: c.code,
+        type: c.type,
+        value: c.value,
+        minAmount: c.minAmount,
+        maxUses: c.maxUses,
+        usedCount: Math.floor(Math.random() * Math.min(20, c.maxUses || 20)),
+        validFrom: new Date(Date.now() - 30*24*60*60*1000),
+        validUntil: new Date(Date.now() + 90*24*60*60*1000),
+        isActive: true,
+      },
+    });
+    created++;
+  }
+  console.log(`   ✅ ${created} coupons seeded`);
+}
+
+async function seedUserRoleAssignments() {
+  console.log('👤 Seeding user role assignments...');
+  const roles = await prisma.role.findMany({ select: { id: true, name: true } });
+  const roleMap = new Map(roles.map(r => [r.name, r.id]));
+  const users = await prisma.user.findMany({ select: { id: true, role: true } });
+  let created = 0;
+  for (const u of users) {
+    const roleName = u.role === 'ADMIN' ? 'super-admin' : u.role === 'TUTOR' ? 'tutor' : 'student';
+    const roleId = roleMap.get(roleName);
+    if (!roleId) continue;
+    const exists = await prisma.userRoleAssignment.findUnique({ where: { userId_roleId: { userId: u.id, roleId } } });
+    if (exists) continue;
+    await prisma.userRoleAssignment.create({
+      data: { userId: u.id, roleId, assignedBy: null },
+    });
+    created++;
+  }
+  console.log(`   ✅ ${created} role assignments seeded`);
+}
+
+async function seedUserAchievements() {
+  console.log('🏅 Seeding user achievements...');
+  const achievements = await prisma.achievement.findMany({ select: { id: true } });
+  const users = await prisma.user.findMany({ select: { id: true }, take: 30 });
+  let created = 0;
+  for (const u of users) {
+    // Give each user 1-3 random achievements
+    const shuffled = [...achievements].sort(() => 0.5 - Math.random()).slice(0, Math.floor(Math.random()*3)+1);
+    for (const a of shuffled) {
+      const exists = await prisma.userAchievement.findUnique({ where: { userId_achievementId: { userId: u.id, achievementId: a.id } } });
+      if (exists) continue;
+      await prisma.userAchievement.create({ data: { userId: u.id, achievementId: a.id } });
+      created++;
+    }
+  }
+  console.log(`   ✅ ${created} user achievements seeded`);
+}
+
+async function seedLessons() {
+  console.log('📅 Seeding lessons...');
+  const tutors = await prisma.tutorProfile.findMany({ select: { id: true, hourlyRate: true, userId: true } });
+  const students = await prisma.user.findMany({ where: { role: { in: ['STUDENT', 'VISITOR'] } }, select: { id: true } });
+  if (tutors.length === 0 || students.length === 0) return;
+  let created = 0;
+  const statuses: Array<'SCHEDULED'|'COMPLETED'|'CANCELLED'> = ['SCHEDULED','COMPLETED','CANCELLED'];
+  for (const tutor of tutors) {
+    // Each tutor gets 5-8 lessons across subjects
+    const lessonCount = 5 + Math.floor(Math.random()*4);
+    for (let i=0;i<lessonCount;i++) {
+      const student = students[Math.floor(Math.random()*students.length)];
+      // Don't create lesson with tutor's own user
+      if (student.id === tutor.userId) continue;
+      const status = statuses[Math.floor(Math.random()*statuses.length)];
+      const daysOffset = status === 'SCHEDULED' ? Math.floor(Math.random()*14)+1 : -Math.floor(Math.random()*30)-1;
+      const startTime = new Date(); startTime.setDate(startTime.getDate()+daysOffset); startTime.setHours(10+Math.floor(Math.random()*8), [0,30][Math.floor(Math.random()*2)],0,0);
+      const duration = [30,45,60,90][Math.floor(Math.random()*4)];
+      const endTime = new Date(startTime.getTime()+duration*60*1000);
+      const price = Math.round((tutor.hourlyRate * duration / 60) * 100)/100;
+      try {
+        await prisma.lesson.create({
+          data: {
+            tutorId: tutor.id,
+            studentId: student.id,
+            status,
+            startTime,
+            endTime,
+            duration,
+            price,
+            currency: 'USD',
+            topic: ['مکالمه روزمره','گرامر','تلفظ','بیزینس','آمادگی آزمون'][Math.floor(Math.random()*5)],
+            studentRating: status==='COMPLETED' ? Math.round((3.5+Math.random()*1.5)*10)/10 : null,
+          },
+        });
+        created++;
+      } catch {}
+    }
+  }
+  console.log(`   ✅ ${created} lessons seeded`);
+}
+
+async function seedEnrollmentsAndSubscriptions() {
+  console.log('📚 Seeding enrollments & subscriptions...');
+  const tutors = await prisma.tutorProfile.findMany({ select: { id: true } });
+  const students = await prisma.user.findMany({ where: { role: { in: ['STUDENT','VISITOR'] } }, select: { id: true } });
+  let eCreated=0, sCreated=0;
+  for (let i=0;i< Math.min(30, students.length); i++) {
+    const student = students[i];
+    const tutor = tutors[i % tutors.length];
+    try {
+      await prisma.enrollment.create({
+        data: {
+          studentId: student.id,
+          tutorId: tutor.id,
+          status: ['ACTIVE','PAUSED','COMPLETED'][Math.floor(Math.random()*3)] as any,
+          plan: ['BASIC','PRO','ORG'][Math.floor(Math.random()*3)] as any,
+          totalLessons: [4,12,24][Math.floor(Math.random()*3)],
+          completedLessons: Math.floor(Math.random()*4),
+          isActive: true,
+        },
+      });
+      eCreated++;
+    } catch {}
+    try {
+      await prisma.subscription.create({
+        data: {
+          tutorId: tutor.id,
+          studentId: student.id,
+          planName: ['Basic','Pro','Org'][Math.floor(Math.random()*3)],
+          lessonsCount: [4,12,24][Math.floor(Math.random()*3)],
+          lessonsUsed: Math.floor(Math.random()*4),
+          pricePerLesson: 10+Math.floor(Math.random()*20),
+          totalPrice: 40+Math.floor(Math.random()*200),
+          currency: 'USD',
+          status: 'ACTIVE',
+        },
+      });
+      sCreated++;
+    } catch {}
+  }
+  console.log(`   ✅ ${eCreated} enrollments, ${sCreated} subscriptions seeded`);
+}
+
+async function seedTransactions() {
+  console.log('💳 Seeding transactions...');
+  const users = await prisma.user.findMany({ select: { id: true } });
+  const wallets = await prisma.wallet.findMany({ select: { id: true, userId: true } });
+  const walletMap = new Map(wallets.map(w=>[w.userId,w.id]));
+  let created=0;
+  for (const u of users.slice(0,20)) {
+    for (let i=0;i<3;i++) {
+      const types = ['lesson_payment','wallet_topup','refund','coupon_discount'];
+      const statuses = ['COMPLETED','PENDING','FAILED'];
+      await prisma.transaction.create({
+        data: {
+          userId: u.id,
+          walletId: walletMap.get(u.id) || null,
+          type: types[Math.floor(Math.random()*types.length)],
+          amount: Math.round((10+Math.random()*100)*100)/100,
+          currency: 'USD',
+          status: statuses[Math.floor(Math.random()*statuses.length)],
+          provider: ['zarinpal','stripe','manual'][Math.floor(Math.random()*3)],
+          description: ['Lesson payment','Wallet top-up','Refund for cancelled lesson'][Math.floor(Math.random()*3)],
+        },
+      });
+      created++;
+    }
+  }
+  console.log(`   ✅ ${created} transactions seeded`);
+}
+
+async function seedFavorites() {
+  console.log('❤️  Seeding favorites...');
+  const students = await prisma.user.findMany({ where: { role: { in: ['STUDENT','VISITOR'] } }, select: { id: true } });
+  const tutors = await prisma.tutorProfile.findMany({ select: { id: true } });
+  let created=0;
+  for (const s of students.slice(0,20)) {
+    const shuffled = [...tutors].sort(()=>0.5-Math.random()).slice(0,Math.floor(Math.random()*3)+1);
+    for (const t of shuffled) {
+      try {
+        await prisma.favorite.create({ data: { userId: s.id, tutorId: t.id } });
+        created++;
+      } catch {}
+    }
+  }
+  console.log(`   ✅ ${created} favorites seeded`);
+}
+
+async function seedReferralCodes() {
+  console.log('🔗 Seeding referral codes...');
+  const users = await prisma.user.findMany({ select: { id: true }, take: 20 });
+  let cCreated=0, uCreated=0;
+  for (const u of users) {
+    try {
+      const code = await prisma.referralCode.create({
+        data: {
+          userId: u.id,
+          code: `REF${u.id.slice(0,6).toUpperCase()}${Math.floor(100+Math.random()*900)}`,
+          totalReferrals: Math.floor(Math.random()*5),
+          totalEarnings: Math.round(Math.random()*50*100)/100,
+        },
+      });
+      cCreated++;
+      // Create 1-2 uses per code
+      const otherUsers = users.filter(x=>x.id!==u.id).slice(0,2);
+      for (const ou of otherUsers) {
+        if (Math.random()>0.5) {
+          try {
+            await prisma.referralUse.create({
+              data: {
+                referralCodeId: code.id,
+                referredUserId: ou.id,
+                rewardAmount: Math.round(Math.random()*10*100)/100,
+                claimedAt: Math.random()>0.5 ? new Date() : null,
+              },
+            });
+            uCreated++;
+          } catch {}
+        }
+      }
+    } catch {}
+  }
+  console.log(`   ✅ ${cCreated} referral codes, ${uCreated} uses seeded`);
+}
+
+async function seedNotifications() {
+  console.log('🔔 Seeding notifications...');
+  const users = await prisma.user.findMany({ select: { id: true }, take: 20 });
+  const types = ['lesson_reminder','payment_received','new_message','achievement_unlocked','system'];
+  let created=0;
+  for (const u of users) {
+    for (let i=0;i<3;i++) {
+      await prisma.notification.create({
+        data: {
+          userId: u.id,
+          type: types[Math.floor(Math.random()*types.length)],
+          title: ['یادآوری کلاس','پرداخت دریافت شد','پیام جدید','دستاورد جدید','به‌روزرسانی سیستم'][Math.floor(Math.random()*5)],
+          message: 'این یک اعلان تستی برای نمایش قابلیت‌های سیستم است.',
+          isRead: Math.random()>0.5,
+          sentVia: 'in_app',
+        },
+      });
+      created++;
+    }
+  }
+  console.log(`   ✅ ${created} notifications seeded`);
+}
+
+async function seedSupportTickets() {
+  console.log('🎫 Seeding support tickets...');
+  const users = await prisma.user.findMany({ select: { id: true }, take: 15 });
+  let created=0;
+  for (const u of users) {
+    for (let i=0;i<1+Math.floor(Math.random()*2);i++) {
+      await prisma.supportTicket.create({
+        data: {
+          userId: u.id,
+          subject: ['مشکل در پرداخت','کلاس لغو شد','سوال درباره معلم','درخواست بازگشت وجه'][Math.floor(Math.random()*4)],
+          description: 'توضیحات تستی برای تیکت پشتیبانی. این محتوا برای پر کردن دیتابیس با داده‌های واقعی است.',
+          status: ['OPEN','IN_PROGRESS','CLOSED'][Math.floor(Math.random()*3)],
+          priority: ['low','medium','high'][Math.floor(Math.random()*3)],
+          category: ['payment','lesson','technical','other'][Math.floor(Math.random()*4)],
+        },
+      });
+      created++;
+    }
+  }
+  console.log(`   ✅ ${created} support tickets seeded`);
+}
+
+async function seedConversationsAndMessages() {
+  console.log('💬 Seeding conversations & messages...');
+  const users = await prisma.user.findMany({ select: { id: true }, take: 10 });
+  let cCreated=0, mCreated=0;
+  for (let i=0;i<users.length-1;i++) {
+    for (let j=i+1;j<Math.min(i+3, users.length);j++) {
+      const p1 = users[i].id, p2 = users[j].id;
+      // Ensure sorted to respect unique constraint if code expects sorted; store as given but avoid duplicate
+      const sorted = [p1,p2].sort();
+      try {
+        const conv = await prisma.conversation.create({
+          data: { participant1: sorted[0], participant2: sorted[1], lastMessageAt: new Date() },
+        });
+        cCreated++;
+        // 2-4 messages per conversation
+        for (let k=0;k<2+Math.floor(Math.random()*3);k++) {
+          const sender = k%2===0 ? sorted[0] : sorted[1];
+          const receiver = k%2===0 ? sorted[1] : sorted[0];
+          await prisma.message.create({
+            data: {
+              conversationId: conv.id,
+              senderId: sender,
+              receiverId: receiver,
+              content: ['سلام، وقت کلاس بعدی کی هست؟','می‌تونیم ساعت ۱۸ جلسه داشته باشیم؟','ممنون از راهنمایی‌تون!','فایل تمرین رو فرستادم'][k%4],
+              isRead: Math.random()>0.3,
+            },
+          });
+          mCreated++;
+        }
+      } catch {}
+    }
+  }
+  console.log(`   ✅ ${cCreated} conversations, ${mCreated} messages seeded`);
+}
+
+async function seedSiteSettings() {
+  console.log('⚙️  Seeding site settings...');
+  const settings = [
+    { key: 'site.name', value: 'زبان‌یار', type: 'string', group: 'general' },
+    { key: 'site.tagline', value: 'یادگیری زبان با بهترین معلمان', type: 'string', group: 'general' },
+    { key: 'site.theme', value: JSON.stringify({ primaryHue: 172, primarySaturation: 0.18 }), type: 'json', group: 'theme' },
+    { key: 'seo.title', value: 'زبان‌یار | ZabanYar', type: 'string', group: 'seo' },
+    { key: 'seo.description', value: 'پلتفرم آموزش زبان آنلاین با بهترین معلمان', type: 'string', group: 'seo' },
+    { key: 'payment.provider', value: 'zarinpal', type: 'string', group: 'payment' },
+    { key: 'features.ai', value: 'true', type: 'boolean', group: 'features' },
+    { key: 'features.referral', value: 'true', type: 'boolean', group: 'features' },
+  ];
+  let created=0;
+  for (const s of settings) {
+    await prisma.siteSetting.upsert({ where: { key: s.key }, update: { value: s.value }, create: s });
+    created++;
+  }
+  console.log(`   ✅ ${created} site settings seeded`);
+}
+
+async function seedAuditLogs() {
+  console.log('📜 Seeding audit logs...');
+  const users = await prisma.user.findMany({ select: { id: true }, take: 10 });
+  let created=0;
+  for (let i=0;i<30;i++) {
+    const u = users[Math.floor(Math.random()*users.length)];
+    await prisma.auditLog.create({
+      data: {
+        userId: u.id,
+        action: ['create','update','delete','login'][Math.floor(Math.random()*4)],
+        resource: ['User','TutorProfile','Lesson','Transaction'][Math.floor(Math.random()*4)],
+        resourceId: u.id,
+        ipAddress: `192.168.1.${Math.floor(Math.random()*255)}`,
+        userAgent: 'Mozilla/5.0',
+        metadata: JSON.stringify({ detail: 'seeded log' }),
+      },
+    });
+    created++;
+  }
+  console.log(`   ✅ ${created} audit logs seeded`);
+}
+
+async function seedBlogCommentsLikes() {
+  console.log('💭 Seeding blog comments, likes & bookmarks...');
+  const posts = await prisma.blogPost.findMany({ select: { id: true }, take: 20 });
+  const users = await prisma.user.findMany({ select: { id: true }, take: 10 });
+  let cCreated=0, lCreated=0, bCreated=0;
+  for (const post of posts) {
+    // 2-3 comments per post
+    for (let i=0;i<2+Math.floor(Math.random()*2);i++) {
+      const author = users[Math.floor(Math.random()*users.length)];
+      // Fetch user for name/email
+      const u = await prisma.user.findUnique({ where: { id: author.id }, select: { name: true, email: true, displayName: true } });
+      await prisma.blogComment.create({
+        data: {
+          postId: post.id,
+          authorId: author.id,
+          authorName: u?.displayName || u?.name || 'کاربر',
+          authorEmail: u?.email || `user${i}@test.com`,
+          content: 'نظر بسیار مفید بود، ممنون از مقاله عالی‌تون! اطلاعات کاربردی و جامعی ارائه دادید.',
+          status: ['APPROVED','PENDING'][Math.floor(Math.random()*2)],
+        },
+      });
+      cCreated++;
+    }
+    // Likes/bookmarks
+    for (const u of users.slice(0,3)) {
+      if (Math.random()>0.5) {
+        try { await prisma.articleLike.create({ data: { postId: post.id, userId: u.id } }); lCreated++; } catch {}
+      }
+      if (Math.random()>0.7) {
+        try { await prisma.articleBookmark.create({ data: { postId: post.id, userId: u.id } }); bCreated++; } catch {}
+      }
+    }
+    // Update counts
+    await prisma.blogPost.update({ where: { id: post.id }, data: { commentCount: 2, likeCount: 1 } });
+  }
+  console.log(`   ✅ ${cCreated} comments, ${lCreated} likes, ${bCreated} bookmarks seeded`);
+}
+
 // ──────────────────────────────────────────────────────────
 // Main
 // ──────────────────────────────────────────────────────────
@@ -925,8 +1375,29 @@ async function main() {
   await seedMenuItems();
   await seedCmsPages();
 
+  // ─── Extended: fill every subject/table ──────────────────
+  await seedStudentProfiles();
+  await seedWallets();
+  await seedCoupons();
+  await seedUserRoleAssignments();
+  await seedUserAchievements();
+  await seedLessons();
+  await seedEnrollmentsAndSubscriptions();
+  await seedTransactions();
+  await seedFavorites();
+  await seedReferralCodes();
+  await seedNotifications();
+  await seedSupportTickets();
+  await seedConversationsAndMessages();
+  await seedSiteSettings();
+  await seedAuditLogs();
+  await seedBlogCommentsLikes();
+
   // ─── Summary ─────────────────────────────────────────
-  const [totalUsers, totalTutors, totalReviews, totalCategories, totalAchievements, totalBlogPosts, totalBlogCategories, totalBlogTags, totalRoles, totalMenuItems, totalCmsPages] = await Promise.all([
+  const [
+    totalUsers, totalTutors, totalReviews, totalCategories, totalAchievements, totalBlogPosts, totalBlogCategories, totalBlogTags, totalRoles, totalMenuItems, totalCmsPages,
+    totalStudentProfiles, totalWallets, totalCoupons, totalLessons, totalEnrollments, totalSubscriptions, totalTransactions, totalFavorites, totalReferralCodes, totalNotifications, totalSupportTickets, totalConversations, totalMessages, totalSiteSettings, totalAuditLogs, totalComments, totalLikes, totalBookmarks, totalUserAchievements
+  ] = await Promise.all([
     prisma.user.count(),
     prisma.tutorProfile.count(),
     prisma.review.count(),
@@ -938,6 +1409,25 @@ async function main() {
     prisma.role.count(),
     prisma.menuItem.count(),
     prisma.cmsPage.count(),
+    prisma.studentProfile.count(),
+    prisma.wallet.count(),
+    prisma.coupon.count(),
+    prisma.lesson.count(),
+    prisma.enrollment.count(),
+    prisma.subscription.count(),
+    prisma.transaction.count(),
+    prisma.favorite.count(),
+    prisma.referralCode.count(),
+    prisma.notification.count(),
+    prisma.supportTicket.count(),
+    prisma.conversation.count(),
+    prisma.message.count(),
+    prisma.siteSetting.count(),
+    prisma.auditLog.count(),
+    prisma.blogComment.count(),
+    prisma.articleLike.count(),
+    prisma.articleBookmark.count(),
+    prisma.userAchievement.count(),
   ]);
 
   console.log('\n══════════════════════════════════════════════');
@@ -945,16 +1435,29 @@ async function main() {
   console.log('══════════════════════════════════════════════');
   console.log(`   👥 Users:              ${totalUsers}`);
   console.log(`   👨‍🏫 Tutors:             ${totalTutors}`);
+  console.log(`   🎓 StudentProfiles:    ${totalStudentProfiles}`);
   console.log(`   📚 Languages:          ${languages.length}`);
   console.log(`   📁 Categories:         ${totalCategories}`);
   console.log(`   ⭐ Reviews:            ${totalReviews}`);
-  console.log(`   🏆 Achievements:       ${totalAchievements}`);
+  console.log(`   🏆 Achievements:       ${totalAchievements} (+ ${totalUserAchievements} unlocked)`);
   console.log(`   📂 Blog Categories:    ${totalBlogCategories}`);
   console.log(`   🏷️  Blog Tags:          ${totalBlogTags}`);
-  console.log(`   📝 Blog Posts:         ${totalBlogPosts}`);
+  console.log(`   📝 Blog Posts:         ${totalBlogPosts} (+ ${totalComments} comments, ${totalLikes} likes, ${totalBookmarks} bookmarks)`);
   console.log(`   🔐 Roles:              ${totalRoles}`);
   console.log(`   📋 Menu Items:         ${totalMenuItems}`);
   console.log(`   📄 CMS Pages:          ${totalCmsPages}`);
+  console.log(`   💰 Wallets:            ${totalWallets}`);
+  console.log(`   🎟️  Coupons:            ${totalCoupons}`);
+  console.log(`   📅 Lessons:            ${totalLessons}`);
+  console.log(`   📚 Enrollments:        ${totalEnrollments} / Subscriptions: ${totalSubscriptions}`);
+  console.log(`   💳 Transactions:       ${totalTransactions}`);
+  console.log(`   ❤️  Favorites:          ${totalFavorites}`);
+  console.log(`   🔗 Referrals:          ${totalReferralCodes}`);
+  console.log(`   🔔 Notifications:      ${totalNotifications}`);
+  console.log(`   🎫 Support Tickets:    ${totalSupportTickets}`);
+  console.log(`   💬 Conversations:      ${totalConversations} / Messages: ${totalMessages}`);
+  console.log(`   ⚙️  Site Settings:      ${totalSiteSettings}`);
+  console.log(`   📜 Audit Logs:         ${totalAuditLogs}`);
   console.log('══════════════════════════════════════════════\n');
 }
 
