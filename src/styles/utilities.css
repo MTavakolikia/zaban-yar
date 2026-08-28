@@ -1,0 +1,502 @@
+/* ═══════════════════════════════════════════════════════════
+   ZabanYar — Premium Utilities
+   ═══════════════════════════════════════════════════════════ */
+
+@layer utilities {
+  /* ── Gradient Text ── */
+
+  /* Multi-stop gradient text */
+  .text-gradient {
+    background: linear-gradient(
+      135deg,
+      oklch(0.48 0.17 172) 0%,
+      oklch(0.62 0.14 195) 35%,
+      oklch(0.48 0.20 165) 70%,
+      oklch(0.58 0.16 155) 100%
+    );
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* Warm gradient text */
+  .text-gradient-warm {
+    background: linear-gradient(
+      135deg,
+      oklch(0.58 0.16 155) 0%,
+      oklch(0.62 0.14 195) 50%,
+      oklch(0.48 0.17 172) 100%
+    );
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* Gradient text — primary only */
+  .text-primary-gradient {
+    background: linear-gradient(135deg, var(--primary), color-mix(in oklch, var(--primary) 70%, var(--accent)));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* ── Glass Effects ── */
+
+  /* Ultra glass — adapts to background */
+  .glass-ultra {
+    background: oklch(0.998 0.001 250 / 60%);
+    backdrop-filter: blur(24px) saturate(200%) brightness(1.02%);
+    border: 1px solid oklch(0.998 0.001 250 / 20%);
+  }
+  .dark .glass-ultra {
+    background: oklch(1 0 0 / 4%);
+    backdrop-filter: blur(24px) saturate(180%) brightness(1.05%);
+    border: 1px solid oklch(1 0 0 / 6%);
+  }
+
+  .glass {
+    background: oklch(0.998 0.001 250 / 70%);
+    backdrop-filter: blur(20px) saturate(180%);
+    border: 1px solid oklch(0.998 0.001 250 / 25%);
+  }
+  .dark .glass {
+    background: oklch(1 0 0 / 5%);
+    backdrop-filter: blur(20px) saturate(160%);
+    border: 1px solid oklch(1 0 0 / 8%);
+  }
+
+  .glass-strong {
+    background: oklch(0.998 0.001 250 / 85%);
+    backdrop-filter: blur(40px) saturate(200%);
+    border: 1px solid oklch(0.998 0.001 250 / 30%);
+  }
+  .dark .glass-strong {
+    background: oklch(0.16 0.018 265 / 80%);
+    backdrop-filter: blur(40px) saturate(180%);
+    border: 1px solid oklch(1 0 0 / 10%);
+  }
+
+  /* Glass card — combines glass + card rounded + border */
+  .glass-card {
+    @apply rounded-2xl border border-border/40 p-5 transition-all duration-300;
+    background: oklch(0.998 0.001 250 / 60%);
+    backdrop-filter: blur(24px) saturate(200%) brightness(1.01%);
+    &:hover {
+      border-color: color-mix(in oklch, var(--border) 60%, transparent);
+    }
+  }
+  .dark .glass-card {
+    background: oklch(1 0 0 / 4%);
+    backdrop-filter: blur(24px) saturate(180%) brightness(1.05%);
+    border-color: color-mix(in oklch, var(--border) 25%, transparent);
+    &:hover {
+      border-color: color-mix(in oklch, var(--border) 40%, transparent);
+    }
+  }
+
+  /* ── Shadow System — layered, ambient, never harsh ── */
+
+  .shadow-soft {
+    box-shadow:
+      0 1px 3px oklch(0 0 0 / 3%),
+      0 4px 16px oklch(0 0 0 / 4%),
+      0 8px 32px oklch(0 0 0 / 3%);
+  }
+  .dark .shadow-soft {
+    box-shadow:
+      0 1px 3px oklch(0 0 0 / 10%),
+      0 4px 16px oklch(0 0 0 / 12%),
+      0 8px 32px oklch(0 0 0 / 8%);
+  }
+  .shadow-elevated {
+    box-shadow:
+      0 2px 4px oklch(0 0 0 / 2%),
+      0 8px 24px oklch(0 0 0 / 5%),
+      0 16px 48px oklch(0 0 0 / 4%);
+  }
+  .dark .shadow-elevated {
+    box-shadow:
+      0 2px 4px oklch(0 0 0 / 12%),
+      0 8px 24px oklch(0 0 0 / 15%),
+      0 16px 48px oklch(0 0 0 / 10%);
+  }
+  .shadow-float {
+    box-shadow:
+      0 4px 8px oklch(0 0 0 / 3%),
+      0 16px 40px oklch(0 0 0 / 6%),
+      0 32px 64px oklch(0 0 0 / 4%);
+  }
+  .dark .shadow-float {
+    box-shadow:
+      0 4px 8px oklch(0 0 0 / 12%),
+      0 16px 40px oklch(0.68 0.18 172 / 6%),
+      0 32px 64px oklch(0 0 0 / 10%);
+  }
+  .shadow-glow {
+    box-shadow:
+      0 0 0 1px oklch(0.48 0.17 172 / 15%),
+      0 4px 16px oklch(0.48 0.17 172 / 10%),
+      0 16px 48px oklch(0.48 0.17 172 / 8%);
+  }
+  .dark .shadow-glow {
+    box-shadow:
+      0 0 0 1px oklch(0.68 0.18 172 / 10%),
+      0 4px 16px oklch(0.68 0.18 172 / 8%),
+      0 16px 48px oklch(0.68 0.18 172 / 5%);
+  }
+  .shadow-premium {
+    box-shadow:
+      0 1px 2px oklch(0 0 0 / 4%),
+      0 4px 8px oklch(0 0 0 / 4%),
+      0 8px 24px oklch(0 0 0 / 6%);
+  }
+  .dark .shadow-premium {
+    box-shadow:
+      0 1px 2px oklch(0 0 0 / 15%),
+      0 4px 8px oklch(0 0 0 / 12%),
+      0 8px 24px oklch(0.68 0.18 172 / 5%);
+  }
+  .shadow-premium-lg {
+    box-shadow:
+      0 4px 8px oklch(0 0 0 / 4%),
+      0 12px 24px oklch(0 0 0 / 6%),
+      0 24px 48px oklch(0 0 0 / 8%);
+  }
+  .dark .shadow-premium-lg {
+    box-shadow:
+      0 4px 8px oklch(0 0 0 / 15%),
+      0 12px 24px oklch(0 0 0 / 12%),
+      0 24px 48px oklch(0.68 0.18 172 / 6%);
+  }
+
+  /* ── Gradient Borders ── */
+
+  /* Animated gradient border */
+  .border-gradient {
+    position: relative;
+  }
+  .border-gradient::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(135deg, oklch(0.48 0.17 172), oklch(0.62 0.14 195), oklch(0.48 0.20 165));
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  /* Gradient border — animated */
+  .border-gradient-animated::before {
+    background: conic-gradient(
+      from 0deg,
+      oklch(0.48 0.17 172),
+      oklch(0.62 0.14 195),
+      oklch(0.48 0.20 165),
+      oklch(0.58 0.16 155),
+      oklch(0.48 0.17 172)
+    );
+    animation: border-spin 4s linear infinite;
+  }
+
+  /* ── Noise Texture Overlay ── */
+
+  .noise::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    opacity: 0.025;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 128px 128px;
+    mix-blend-mode: overlay;
+  }
+  .dark .noise::after { opacity: 0.04; }
+
+  /* ── Scrollbar Utilities ── */
+
+  /* Smooth scrollbar for panels */
+  .scrollbar-smooth {
+    scrollbar-width: thin;
+    scrollbar-color: oklch(0.82 0.01 172 / 35%) transparent;
+  }
+  .scrollbar-smooth::-webkit-scrollbar { width: 5px; }
+  .scrollbar-smooth::-webkit-scrollbar-track { background: transparent; }
+  .scrollbar-smooth::-webkit-scrollbar-thumb {
+    background: oklch(0.82 0.01 172 / 35%);
+    border-radius: 999px;
+  }
+  .dark .scrollbar-smooth { scrollbar-color: oklch(0.35 0.02 172 / 40%) transparent; }
+  .dark .scrollbar-smooth::-webkit-scrollbar-thumb {
+    background: oklch(0.35 0.02 172 / 40%);
+  }
+
+  /* Hide scrollbar utility */
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* ── RTL Logical Properties ── */
+
+  .ps-x-4 { padding-inline-start: 1rem; }
+  .pe-x-4 { padding-inline-end: 1rem; }
+  .ms-x-4 { margin-inline-start: 1rem; }
+  .me-x-4 { margin-inline-end: 1rem; }
+  .start-0 { inset-inline-start: 0; }
+  .end-0 { inset-inline-end: 0; }
+  .border-s { border-inline-start-width: 1px; }
+  .border-e { border-inline-end-width: 1px; }
+
+  /* ── Touch Target Enforcement (Apple HIG: 44px, Material: 48dp) ── */
+
+  .touch-target {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .touch-target-lg {
+    min-height: 48px;
+    min-width: 48px;
+  }
+
+  /* ── Gradient Mesh Background ── */
+
+  .mesh-gradient {
+    background:
+      radial-gradient(ellipse 80% 60% at 10% 20%, oklch(0.48 0.17 172 / 0.08), transparent),
+      radial-gradient(ellipse 60% 80% at 90% 80%, oklch(0.62 0.14 195 / 0.06), transparent),
+      radial-gradient(ellipse 70% 50% at 50% 50%, oklch(0.48 0.20 165 / 0.05), transparent),
+      radial-gradient(ellipse 50% 40% at 20% 80%, oklch(0.58 0.16 155 / 0.06), transparent);
+  }
+  .dark .mesh-gradient {
+    background:
+      radial-gradient(ellipse 80% 60% at 10% 20%, oklch(0.68 0.18 172 / 0.06), transparent),
+      radial-gradient(ellipse 60% 80% at 90% 80%, oklch(0.58 0.14 195 / 0.05), transparent),
+      radial-gradient(ellipse 70% 50% at 50% 50%, oklch(0.60 0.20 165 / 0.04), transparent),
+      radial-gradient(ellipse 50% 40% at 20% 80%, oklch(0.70 0.16 155 / 0.05), transparent);
+  }
+
+  /* Animated mesh */
+  .mesh-gradient-animated {
+    background-size: 200% 200%;
+    animation: mesh-move 20s ease-in-out infinite alternate;
+  }
+
+  /* Radial vignette — adapts to theme via CSS variables */
+  .hero-vignette {
+    background: radial-gradient(ellipse 70% 50% at 50% 45%, transparent 0%, oklch(0.975 0.003 250 / 0.5) 100%);
+  }
+  .dark .hero-vignette {
+    background: radial-gradient(ellipse 70% 50% at 50% 45%, transparent 0%, oklch(0.115 0.015 265 / 0.4) 100%);
+  }
+
+  /* ── Prose-like Typography ── */
+
+  /* Prose-like typography for long-form content */
+  .prose-zy {
+    @apply text-foreground/85 leading-7;
+  }
+  .prose-zy h1, .prose-zy h2, .prose-zy h3 {
+    @apply text-foreground font-bold tracking-tight;
+  }
+  .prose-zy h1 { @apply text-3xl sm:text-4xl lg:text-5xl; }
+  .prose-zy h2 { @apply text-2xl sm:text-3xl; }
+  .prose-zy h3 { @apply text-xl sm:text-2xl; }
+  .prose-zy p { @apply mb-4; }
+
+  /* Consistent section spacing */
+  .section-gap { @apply py-16 sm:py-20 lg:py-24; }
+  .section-padding { @apply px-4 sm:px-6 lg:px-8; }
+
+  /* ── Card Styles ── */
+
+  /* Premium card styles */
+  .card-premium {
+    @apply rounded-2xl bg-card border border-border/50
+           transition-all duration-300 hover:border-border;
+    box-shadow:
+      0 1px 3px oklch(0 0 0 / 3%),
+      0 4px 16px oklch(0 0 0 / 4%),
+      0 8px 32px oklch(0 0 0 / 3%);
+    transition: border-color 0.3s, box-shadow 0.3s;
+    &:hover {
+      box-shadow:
+        0 2px 4px oklch(0 0 0 / 2%),
+        0 8px 24px oklch(0 0 0 / 5%),
+        0 16px 48px oklch(0 0 0 / 4%);
+    }
+    .dark & {
+      box-shadow:
+        0 1px 3px oklch(0 0 0 / 10%),
+        0 4px 16px oklch(0 0 0 / 12%),
+        0 8px 32px oklch(0 0 0 / 8%);
+    }
+    .dark &:hover {
+      box-shadow:
+        0 2px 4px oklch(0 0 0 / 12%),
+        0 8px 24px oklch(0 0 0 / 15%),
+        0 16px 48px oklch(0 0 0 / 10%);
+    }
+  }
+
+  /* Mobile-optimized card — full-width with subtle inset */
+  @media (max-width: 767px) {
+    .card-mobile {
+      @apply rounded-2xl border border-border/40 bg-card;
+      box-shadow:
+        0 1px 2px oklch(0 0 0 / 3%),
+        0 4px 12px oklch(0 0 0 / 2%);
+    }
+    .dark .card-mobile {
+      @apply border-border/25;
+      box-shadow:
+        0 1px 2px oklch(0 0 0 / 12%),
+        0 4px 12px oklch(0 0 0 / 8%);
+    }
+  }
+
+  /* ── Skeleton / Loading States ── */
+
+  /* Skeleton card for loading states */
+  .skeleton-card {
+    @apply rounded-2xl border-0 bg-card p-6 space-y-4;
+  }
+  .skeleton-card-dark {
+    @apply rounded-2xl border-0 bg-card p-6 space-y-4;
+  }
+
+  /* Skeleton line — generic shimmer line */
+  .skeleton-line {
+    @apply h-4 w-full rounded-lg;
+    background: linear-gradient(90deg, oklch(0.965 0.004 250) 25%, oklch(0.985 0.002 250) 50%, oklch(0.965 0.004 250) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 2s ease-in-out infinite;
+  }
+  .dark .skeleton-line {
+    background: linear-gradient(90deg, oklch(0.20 0.018 265) 25%, oklch(0.26 0.018 265) 50%, oklch(0.20 0.018 265) 75%);
+    background-size: 200% 100%;
+  }
+  .skeleton-line-sm {
+    @apply h-3 w-3/4 rounded-lg;
+    background: linear-gradient(90deg, oklch(0.965 0.004 250) 25%, oklch(0.985 0.002 250) 50%, oklch(0.965 0.004 250) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 2s ease-in-out infinite;
+  }
+  .dark .skeleton-line-sm {
+    background: linear-gradient(90deg, oklch(0.20 0.018 265) 25%, oklch(0.26 0.018 265) 50%, oklch(0.20 0.018 265) 75%);
+    background-size: 200% 100%;
+  }
+  .skeleton-circle {
+    @apply h-10 w-10 rounded-full;
+    background: linear-gradient(90deg, oklch(0.965 0.004 250) 25%, oklch(0.985 0.002 250) 50%, oklch(0.965 0.004 250) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 2s ease-in-out infinite;
+  }
+  .dark .skeleton-circle {
+    background: linear-gradient(90deg, oklch(0.20 0.018 265) 25%, oklch(0.26 0.018 265) 50%, oklch(0.20 0.018 265) 75%);
+    background-size: 200% 100%;
+  }
+  .skeleton-avatar {
+    @apply h-12 w-12 rounded-xl;
+    background: linear-gradient(90deg, oklch(0.965 0.004 250) 25%, oklch(0.985 0.002 250) 50%, oklch(0.965 0.004 250) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 2s ease-in-out infinite;
+  }
+  .dark .skeleton-avatar {
+    background: linear-gradient(90deg, oklch(0.20 0.018 265) 25%, oklch(0.26 0.018 265) 50%, oklch(0.20 0.018 265) 75%);
+    background-size: 200% 100%;
+  }
+
+  /* ── Animation Stagger Delays ── */
+
+  .stagger-1 { animation-delay: 50ms; }
+  .stagger-2 { animation-delay: 100ms; }
+  .stagger-3 { animation-delay: 150ms; }
+  .stagger-4 { animation-delay: 200ms; }
+  .stagger-5 { animation-delay: 250ms; }
+  .stagger-6 { animation-delay: 300ms; }
+  .stagger-7 { animation-delay: 350ms; }
+  .stagger-8 { animation-delay: 400ms; }
+
+  /* ── Interaction Effects ── */
+
+  /* Premium button press effect */
+  .press-effect {
+    @apply active:scale-[0.97] transition-transform duration-150;
+  }
+
+  /* Subtle hover lift for cards */
+  .hover-lift {
+    @apply transition-all duration-300 hover:-translate-y-0.5;
+    &:hover {
+      box-shadow:
+        0 2px 4px oklch(0 0 0 / 2%),
+        0 8px 24px oklch(0 0 0 / 5%),
+        0 16px 48px oklch(0 0 0 / 4%);
+    }
+    .dark &:hover {
+      box-shadow:
+        0 2px 4px oklch(0 0 0 / 12%),
+        0 8px 24px oklch(0 0 0 / 15%),
+        0 16px 48px oklch(0 0 0 / 10%);
+    }
+  }
+
+  /* Focus ring utility — for custom components */
+  .focus-ring {
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background;
+  }
+
+  /* ── Text Truncation ── */
+
+  /* Truncate with ellipsis — multi-line */
+  .line-clamp-1 {
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .line-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .line-clamp-3 {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* ── Layout Helpers ── */
+
+  /* Mobile-optimized section headers */
+  .section-header-mobile {
+    @apply flex items-center justify-between mb-4 px-1;
+  }
+  .section-header-mobile h2 {
+    @apply text-lg font-bold tracking-tight;
+  }
+
+  /* Native-feel list item — for mobile sheets and menus */
+  .list-item-mobile {
+    @apply flex items-center gap-3 w-full px-4 py-3.5 rounded-xl text-start;
+    @apply text-[14px] font-medium transition-colors duration-150;
+    @apply hover:bg-accent/50 active:bg-accent;
+    @apply text-foreground outline-none;
+    min-height: 48px;
+    min-width: 48px;
+  }
+
+  /* Smooth page transition container */
+  .page-transition {
+    @apply will-change-[opacity,transform];
+  }
+}

@@ -1,0 +1,135 @@
+/* ═══════════════════════════════════════════════════════════
+   ZabanYar — Design Tokens (CSS Custom Properties)
+   ═══════════════════════════════════════════════════════════ */
+
+:root {
+  --app-height: 100vh;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --radius: 0.75rem;
+
+  /* ═══ Surface Elevation System ═══
+     Layer 0: background  (deepest, coolest)
+     Layer 1: card        (raised surface)
+     Layer 2: popover     (overlay surface)
+     Layer 3: secondary   (subtle inset)
+     Layer 4: accent      (highlight surface) */
+
+  /* Background — soft cool gray, never sterile white */
+  --background: oklch(0.975 0.003 250);
+  --foreground: oklch(0.145 0.02 260);
+
+  /* Card — pure white, elevated above background */
+  --card: oklch(0.998 0.001 250);
+  --card-foreground: oklch(0.145 0.02 260);
+
+  /* Popover — white with slight warmth */
+  --popover: oklch(0.998 0.002 250);
+  --popover-foreground: oklch(0.145 0.02 260);
+
+  /* Primary — Rich Teal, slightly deeper for better contrast */
+  --primary: oklch(0.48 0.17 172);
+  --primary-foreground: oklch(0.995 0 0);
+
+  /* Secondary — Soft warm gray surface */
+  --secondary: oklch(0.955 0.005 250);
+  --secondary-foreground: oklch(0.20 0.02 260);
+
+  /* Muted — Deeper than secondary, for subtle backgrounds */
+  --muted: oklch(0.945 0.006 250);
+  --muted-foreground: oklch(0.45 0.015 260);
+
+  /* Accent — Soft teal tint for hover/highlight states */
+  --accent: oklch(0.92 0.04 190);
+  --accent-foreground: oklch(0.18 0.04 190);
+
+  /* Destructive — Clear red, accessible */
+  --destructive: oklch(0.55 0.22 27);
+  --destructive-foreground: oklch(0.995 0 0);
+
+  /* Status — Success / Warning / Info */
+  --success: oklch(0.55 0.16 155);
+  --success-foreground: oklch(0.995 0 0);
+  --warning: oklch(0.72 0.16 75);
+  --warning-foreground: oklch(0.20 0.04 75);
+  --info: oklch(0.55 0.14 240);
+  --info-foreground: oklch(0.995 0 0);
+
+  /* Borders & Inputs — visible but soft */
+  --border: oklch(0.91 0.006 250);
+  --input: oklch(0.91 0.006 250);
+  --ring: oklch(0.48 0.17 172);
+
+  /* Charts — harmonious palette */
+  --chart-1: oklch(0.48 0.17 172);
+  --chart-2: oklch(0.58 0.13 195);
+  --chart-3: oklch(0.55 0.15 155);
+  --chart-4: oklch(0.68 0.11 240);
+  --chart-5: oklch(0.45 0.19 165);
+
+  /* Sidebar — slightly darker than background for depth */
+  --sidebar: oklch(0.965 0.004 250);
+  --sidebar-foreground: oklch(0.145 0.02 260);
+  --sidebar-primary: oklch(0.48 0.17 172);
+  --sidebar-primary-foreground: oklch(0.995 0 0);
+  --sidebar-accent: oklch(0.93 0.02 172);
+  --sidebar-accent-foreground: oklch(0.20 0.04 172);
+  --sidebar-border: oklch(0.91 0.006 250);
+  --sidebar-ring: oklch(0.48 0.17 172);
+}
+
+.dark {
+  --background: oklch(0.115 0.015 265);
+  --foreground: oklch(0.965 0.004 250);
+  --card: oklch(0.16 0.018 265);
+  --card-foreground: oklch(0.965 0.004 250);
+  --popover: oklch(0.16 0.018 265);
+  --popover-foreground: oklch(0.965 0.004 250);
+  --primary: oklch(0.68 0.18 172);
+  --primary-foreground: oklch(0.12 0.018 172);
+  --secondary: oklch(0.20 0.018 265);
+  --secondary-foreground: oklch(0.88 0.004 250);
+  --muted: oklch(0.20 0.018 265);
+  --muted-foreground: oklch(0.62 0.01 250);
+  --accent: oklch(0.22 0.05 195);
+  --accent-foreground: oklch(0.82 0.05 195);
+  --destructive: oklch(0.70 0.20 25);
+  --destructive-foreground: oklch(0.12 0.015 25);
+  --success: oklch(0.65 0.16 155);
+  --success-foreground: oklch(0.12 0.015 155);
+  --warning: oklch(0.75 0.14 75);
+  --warning-foreground: oklch(0.15 0.03 75);
+  --info: oklch(0.62 0.14 240);
+  --info-foreground: oklch(0.12 0.015 240);
+  --border: oklch(0.26 0.018 265);
+  --input: oklch(0.23 0.018 265);
+  --ring: oklch(0.68 0.18 172);
+  --chart-1: oklch(0.65 0.18 172);
+  --chart-2: oklch(0.58 0.14 195);
+  --chart-3: oklch(0.70 0.16 155);
+  --chart-4: oklch(0.62 0.12 240);
+  --chart-5: oklch(0.60 0.20 165);
+  --sidebar: oklch(0.13 0.015 265);
+  --sidebar-foreground: oklch(0.965 0.004 250);
+  --sidebar-primary: oklch(0.68 0.18 172);
+  --sidebar-primary-foreground: oklch(0.12 0.018 172);
+  --sidebar-accent: oklch(0.20 0.03 172);
+  --sidebar-accent-foreground: oklch(0.88 0.05 172);
+  --sidebar-border: oklch(0.26 0.018 265);
+  --sidebar-ring: oklch(0.68 0.18 172);
+}
+
+@supports (height: 100dvh) {
+  :root { --app-height: 100dvh; }
+}
+
+/* Enhanced safe area support via body padding */
+@supports (padding: env(safe-area-inset-top)) {
+  body {
+    padding-top: env(safe-area-inset-top);
+    padding-inline-start: env(safe-area-inset-left);
+    padding-inline-end: env(safe-area-inset-right);
+  }
+}

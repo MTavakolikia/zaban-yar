@@ -1,0 +1,810 @@
+// ═══════════════════════════════════════════════════════════
+// ZabanYar - Enterprise Language Learning Marketplace
+// Database Schema (PostgreSQL)
+// ═══════════════════════════════════════════════════════════
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ───────────────────────────────────────────────────────────
+// CORE: Users
+// ───────────────────────────────────────────────────────────
+
+enum UserRole {
+  STUDENT
+  TUTOR
+  ADMIN
+  VISITOR
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  phone         String?
+  passwordHash  String?
+  name          String?
+  firstName     String?
+  lastName      String?
+  displayName   String?
+  avatar        String?
+  bio           String?
+  locale        String    @default("fa")
+  role          UserRole  @default(VISITOR)
+  isVerified    Boolean   @default(false)
+  isActive      Boolean   @default(true)
+  twoFactorEnabled Boolean @default(false)
+  lastLoginAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  tutorProfile      TutorProfile?
+  studentProfile    StudentProfile?
+  sentMessages      Message[]      @relation("SentMessages")
+  receivedMessages  Message[]      @relation("ReceivedMessages")
+  reviewsWritten    Review[]       @relation("ReviewAuthor")
+  reviewsReceived   Review[]       @relation("ReviewTarget")
+  enrollments       Enrollment[]
+  transactions      Transaction[]
+  supportTickets    SupportTicket[]
+  notifications     Notification[]
+  blogPosts         BlogPost[]
+  auditLogs         AuditLog[]
+  favorites         Favorite[]
+  referralCode      ReferralCode?
+  referralUsed      ReferralUse[]
+  achievements      UserAchievement[]
+  wallet            Wallet?
+  lessonsAsStudent  Lesson[]       @relation("StudentLessons")
+  subscriptions     Subscription[] @relation("StudentSubscriptions")
+  roleAssignments   UserRoleAssignment[] @relation("UserRoles")
+
+  @@index([email])
+  @@index([role])
+}
+
+// ───────────────────────────────────────────────────────────
+// TUTOR PROFILE
+// ───────────────────────────────────────────────────────────
+
+model TutorProfile {
+  id              String    @id @default(cuid())
+  userId          String    @unique
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  title           String?
+  headline        String?
+  description     String?
+  videoUrl        String?
+  nativeLanguage  String?
+  languages       String    @default("[]")
+  specialties     String    @default("[]")
+  teachingStyle   String?
+  certificates    String    @default("[]")
+  education       String?
+  experience      String?
+
+  hourlyRate      Float     @default(0)
+  currency        String    @default("USD")
+  trialPrice      Float?
+  trialDuration   Int       @default(30)
+  minLessonDuration Int     @default(30)
+
+  timezone        String    @default("Asia/Tehran")
+  availability    String?
+  isAvailable     Boolean   @default(true)
+
+  totalStudents   Int       @default(0)
+  totalLessons    Int       @default(0)
+  totalHours      Float     @default(0)
+  avgRating       Float     @default(0)
+  reviewCount     Int       @default(0)
+  responseRate    Float     @default(0)
+  responseTime    String?
+
+  isFeatured      Boolean   @default(false)
+  isVerified      Boolean   @default(false)
+  isTopTutor      Boolean   @default(false)
+  accent          String?
+  gender          String?
+
+  slug            String    @unique
+  metaTitle       String?
+  metaDescription String?
+
+  languageId      String?
+  language        Language?  @relation(fields: [languageId], references: [id])
+
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  lessons         Lesson[]
+  enrollments     Enrollment[]
+  subscriptionPlans Subscription[]
+
+  @@index([slug])
+  @@index([isFeatured])
+  @@index([avgRating])
+  @@index([hourlyRate])
+  @@index([totalStudents])
+}
+
+// ───────────────────────────────────────────────────────────
+// STUDENT PROFILE
+// ───────────────────────────────────────────────────────────
+
+model StudentProfile {
+  id              String    @id @default(cuid())
+  userId          String    @unique
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  targetLanguage  String?
+  proficiencyLevel String?
+  learningGoals   String?
+  preferredStyle  String?
+  weeklyBudget    Float?
+
+  xp              Int       @default(0)
+  level           Int       @default(1)
+  streak          Int       @default(0)
+  longestStreak   Int       @default(0)
+  totalStudyTime  Int       @default(0)
+  lessonsCompleted Int      @default(0)
+
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([userId])
+}
+
+// ───────────────────────────────────────────────────────────
+// LANGUAGES & CATEGORIES
+// ───────────────────────────────────────────────────────────
+
+model Language {
+  id           String   @id @default(cuid())
+  name         String
+  nameEn       String
+  code         String   @unique
+  flag         String?
+  direction    String   @default("ltr")
+  isActive     Boolean  @default(true)
+  sortOrder    Int      @default(0)
+  learnerCount Int      @default(0)
+
+  tutors      TutorProfile[]
+  categories  Category[]
+
+  @@index([code])
+}
+
+model Category {
+  id          String   @id @default(cuid())
+  nameKey     String   @unique
+  name        String
+  slug        String   @unique
+  description String?
+  icon        String?
+  parentId    String?
+  parent      Category?  @relation("CategoryHierarchy", fields: [parentId], references: [id])
+  children    Category[] @relation("CategoryHierarchy")
+  languageId  String?
+  language    Language?  @relation(fields: [languageId], references: [id])
+  sortOrder   Int        @default(0)
+  isActive    Boolean    @default(true)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@index([slug])
+  @@index([sortOrder])
+}
+
+// ───────────────────────────────────────────────────────────
+// LESSONS & BOOKING
+// ───────────────────────────────────────────────────────────
+
+enum LessonStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+}
+
+model Lesson {
+  id              String        @id @default(cuid())
+  tutorId         String
+  studentId       String
+  tutor           TutorProfile  @relation(fields: [tutorId], references: [id])
+  student         User          @relation("StudentLessons", fields: [studentId], references: [id])
+  enrollmentId    String?
+
+  status          LessonStatus  @default(SCHEDULED)
+  startTime       DateTime      @default(now())
+  endTime         DateTime?
+  duration        Int           @default(60)
+  price           Float
+  currency        String        @default("USD")
+  meetingUrl      String?
+
+  topic           String?
+  notes           String?
+  recordingUrl    String?
+  summary         String?
+  homework        String?
+
+  studentRating   Float?
+  studentReview   String?
+  tutorNotes      String?
+
+  startedAt       DateTime?
+  endedAt         DateTime?
+  cancelledAt     DateTime?
+
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  enrollment      Enrollment?   @relation(fields: [enrollmentId], references: [id])
+
+  @@index([tutorId])
+  @@index([studentId])
+  @@index([status])
+  @@index([startTime])
+}
+
+// ───────────────────────────────────────────────────────────
+// ENROLLMENTS & SUBSCRIPTIONS
+// ───────────────────────────────────────────────────────────
+
+enum EnrollmentStatus {
+  ACTIVE
+  PAUSED
+  COMPLETED
+  CANCELLED
+}
+
+enum SubscriptionPlan {
+  BASIC
+  PRO
+  ORG
+}
+
+model Enrollment {
+  id            String    @id @default(cuid())
+  studentId     String
+  tutorId       String
+  student       User          @relation(fields: [studentId], references: [id])
+  tutor         TutorProfile  @relation(fields: [tutorId], references: [id])
+
+  status        EnrollmentStatus @default(ACTIVE)
+  plan          SubscriptionPlan @default(BASIC)
+  totalLessons  Int       @default(0)
+  completedLessons Int    @default(0)
+  startDate     DateTime  @default(now())
+  endDate       DateTime?
+  isActive      Boolean   @default(true)
+
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  lessons       Lesson[]
+
+  @@index([studentId, tutorId])
+  @@unique([studentId, tutorId])
+}
+
+model Subscription {
+  id              String        @id @default(cuid())
+  tutorId         String
+  tutor           TutorProfile  @relation(fields: [tutorId], references: [id])
+  studentId       String
+  student         User          @relation("StudentSubscriptions", fields: [studentId], references: [id])
+
+  planName        String
+  lessonsCount    Int
+  lessonsUsed     Int           @default(0)
+  pricePerLesson  Float
+  totalPrice      Float
+  currency        String        @default("USD")
+  status          String        @default("ACTIVE")
+
+  startDate       DateTime      @default(now())
+  endDate         DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([tutorId])
+  @@index([studentId])
+}
+
+// ───────────────────────────────────────────────────────────
+// MESSAGING
+// ───────────────────────────────────────────────────────────
+
+model Conversation {
+  id            String    @id @default(cuid())
+  participant1  String
+  participant2  String
+  lastMessageAt DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  messages      Message[]
+
+  @@unique([participant1, participant2])
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       String
+  sender         User         @relation("SentMessages", fields: [senderId], references: [id])
+  receiverId     String
+  receiver       User         @relation("ReceivedMessages", fields: [receiverId], references: [id])
+
+  content        String
+  type           String       @default("text")
+  isRead         Boolean      @default(false)
+  readAt         DateTime?
+
+  createdAt      DateTime     @default(now())
+
+  @@index([conversationId])
+  @@index([senderId])
+}
+
+// ───────────────────────────────────────────────────────────
+// REVIEWS
+// ───────────────────────────────────────────────────────────
+
+model Review {
+  id            String    @id @default(cuid())
+  authorId      String
+  author        User      @relation("ReviewAuthor", fields: [authorId], references: [id])
+  targetId      String
+  target        User      @relation("ReviewTarget", fields: [targetId], references: [id])
+
+  rating        Float
+  title         String?
+  content       String?
+  language      String?
+  response      String?
+  responseAt    DateTime?
+
+  isFeatured    Boolean   @default(false)
+  isActive      Boolean   @default(true)
+  isVerified    Boolean   @default(false)
+
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([targetId])
+  @@index([rating])
+  @@index([authorId])
+  @@index([isFeatured])
+}
+
+// ───────────────────────────────────────────────────────────
+// PAYMENTS & BILLING
+// ───────────────────────────────────────────────────────────
+
+model Transaction {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id])
+
+  type          String
+  amount        Float
+  currency      String    @default("USD")
+  status        String    @default("PENDING")
+
+  provider      String?
+  providerTxId  String?
+  metadata      String?
+
+  description   String?
+  walletId      String?
+  wallet        Wallet?   @relation(fields: [walletId], references: [id])
+
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([userId])
+  @@index([status])
+}
+
+model Wallet {
+  id            String    @id @default(cuid())
+  userId        String    @unique
+  user          User      @relation(fields: [userId], references: [id])
+  balance       Float     @default(0)
+  currency      String    @default("USD")
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  transactions  Transaction[]
+
+  @@index([userId])
+}
+
+model Coupon {
+  id            String    @id @default(cuid())
+  code          String    @unique
+  type          String
+  value         Float
+  minAmount     Float?
+  maxUses       Int?
+  usedCount     Int       @default(0)
+  validFrom     DateTime?
+  validUntil    DateTime?
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+}
+
+// ───────────────────────────────────────────────────────────
+// BLOG & CMS — Full Blog System
+// ───────────────────────────────────────────────────────────
+
+model BlogCategory {
+  id            String    @id @default(cuid())
+  name          String
+  slug          String    @unique
+  description   String?
+  coverImage    String?
+  parentId      String?
+  parent        BlogCategory?  @relation("BlogCategoryHierarchy", fields: [parentId], references: [id])
+  children      BlogCategory[] @relation("BlogCategoryHierarchy")
+  sortOrder     Int       @default(0)
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  posts         BlogPost[]
+
+  @@index([slug])
+  @@index([sortOrder])
+}
+
+model BlogTag {
+  id            String    @id @default(cuid())
+  name          String    @unique
+  slug          String    @unique
+  description   String?
+  createdAt     DateTime  @default(now())
+
+  posts         BlogPostTag[]
+}
+
+model BlogPost {
+  id              String        @id @default(cuid())
+  authorId        String
+  author          User          @relation(fields: [authorId], references: [id])
+
+  title           String
+  slug            String        @unique
+  excerpt         String?
+  content         String
+  coverImage      String?
+  readingTime     Int           @default(5)
+
+  status          String        @default("DRAFT")
+  publishedAt     DateTime?
+
+  isFeatured      Boolean       @default(false)
+  isTrending      Boolean       @default(false)
+
+  metaTitle       String?
+  metaDescription String?
+  canonicalUrl    String?
+  ogTitle         String?
+  ogDescription   String?
+  ogImage         String?
+  twitterTitle    String?
+  twitterDescription String?
+  twitterImage    String?
+
+  faqJson         String?
+
+  viewCount       Int           @default(0)
+  likeCount       Int           @default(0)
+  commentCount    Int           @default(0)
+
+  categoryId      String?
+  category        BlogCategory? @relation(fields: [categoryId], references: [id])
+
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  tags            BlogPostTag[]
+  comments        BlogComment[]
+  likes           ArticleLike[]
+  bookmarks       ArticleBookmark[]
+
+  @@index([slug])
+  @@index([status])
+  @@index([categoryId])
+  @@index([publishedAt])
+  @@index([isFeatured])
+  @@index([isTrending])
+  @@index([authorId])
+}
+
+model BlogPostTag {
+  postId        String
+  post          BlogPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  tagId         String
+  tag           BlogTag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([postId, tagId])
+}
+
+model BlogComment {
+  id            String    @id @default(cuid())
+  postId        String
+  post          BlogPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  authorId      String?
+  authorName    String?
+  authorEmail   String?
+  content       String
+  status        String    @default("PENDING")
+  parentId      String?
+  parent        BlogComment?  @relation("CommentReplies", fields: [parentId], references: [id])
+  replies       BlogComment[] @relation("CommentReplies")
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([postId])
+  @@index([authorId])
+  @@index([status])
+}
+
+model ArticleLike {
+  id            String    @id @default(cuid())
+  postId        String
+  post          BlogPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId        String
+  createdAt     DateTime  @default(now())
+
+  @@unique([postId, userId])
+  @@index([userId])
+}
+
+model ArticleBookmark {
+  id            String    @id @default(cuid())
+  postId        String
+  post          BlogPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId        String
+  createdAt     DateTime  @default(now())
+
+  @@unique([postId, userId])
+  @@index([userId])
+}
+
+// ───────────────────────────────────────────────────────────
+// GAMIFICATION
+// ───────────────────────────────────────────────────────────
+
+model Achievement {
+  id            String    @id @default(cuid())
+  name          String
+  nameEn        String?
+  description   String?
+  icon          String?
+  xpReward      Int       @default(0)
+  type          String?
+  requirement   Int?
+  sortOrder     Int       @default(0)
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+
+  users         UserAchievement[]
+}
+
+model UserAchievement {
+  id            String      @id @default(cuid())
+  userId        String
+  user          User        @relation(fields: [userId], references: [id])
+  achievementId String
+  achievement   Achievement @relation(fields: [achievementId], references: [id])
+  unlockedAt    DateTime    @default(now())
+
+  @@unique([userId, achievementId])
+}
+
+// ───────────────────────────────────────────────────────────
+// FAVORITES
+// ───────────────────────────────────────────────────────────
+
+model Favorite {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id])
+  tutorId       String
+  createdAt     DateTime  @default(now())
+
+  @@unique([userId, tutorId])
+  @@index([userId])
+  @@index([tutorId])
+}
+
+// ───────────────────────────────────────────────────────────
+// REFERRALS
+// ───────────────────────────────────────────────────────────
+
+model ReferralCode {
+  id              String         @id @default(cuid())
+  userId          String         @unique
+  user            User           @relation(fields: [userId], references: [id])
+  code            String         @unique
+  totalReferrals  Int            @default(0)
+  totalEarnings   Float          @default(0)
+  createdAt       DateTime       @default(now())
+  uses            ReferralUse[]
+}
+
+model ReferralUse {
+  id              String       @id @default(cuid())
+  referralCodeId  String
+  referralCode    ReferralCode @relation(fields: [referralCodeId], references: [id])
+  referredUserId  String
+  referredUser    User         @relation(fields: [referredUserId], references: [id])
+  rewardAmount    Float?
+  claimedAt       DateTime?
+  createdAt       DateTime     @default(now())
+}
+
+// ───────────────────────────────────────────────────────────
+// NOTIFICATIONS
+// ───────────────────────────────────────────────────────────
+
+model Notification {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id])
+
+  type          String
+  title         String
+  message       String?
+  data          String?
+  isRead        Boolean   @default(false)
+
+  sentVia       String    @default("in_app")
+  createdAt     DateTime  @default(now())
+
+  @@index([userId, isRead])
+}
+
+// ───────────────────────────────────────────────────────────
+// SUPPORT
+// ───────────────────────────────────────────────────────────
+
+model SupportTicket {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id])
+  subject       String
+  description   String
+  status        String    @default("OPEN")
+  priority      String    @default("medium")
+  assignedTo    String?
+  category      String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([userId])
+  @@index([status])
+}
+
+// ───────────────────────────────────────────────────────────
+// AUDIT LOGS
+// ───────────────────────────────────────────────────────────
+
+model AuditLog {
+  id            String    @id @default(cuid())
+  userId        String?
+  user          User?     @relation(fields: [userId], references: [id])
+  action        String
+  resource      String
+  resourceId    String?
+  ipAddress     String?
+  userAgent     String?
+  metadata      String?
+  createdAt     DateTime  @default(now())
+
+  @@index([userId])
+  @@index([action])
+}
+
+// ───────────────────────────────────────────────────────────
+// CMS
+// ───────────────────────────────────────────────────────────
+
+model CmsPage {
+  id              String    @id @default(cuid())
+  title           String
+  slug            String    @unique
+  content         String
+  status          String    @default("DRAFT")
+  metaTitle       String?
+  metaDescription String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+model SiteSetting {
+  id            String    @id @default(cuid())
+  key           String    @unique
+  value         String?
+  type          String    @default("string")
+  group         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([key])
+}
+
+// ───────────────────────────────────────────────────────────
+// RBAC — Role-Based Access Control
+// ───────────────────────────────────────────────────────────
+
+model Role {
+  id            String    @id @default(cuid())
+  name          String    @unique
+  description   String?
+  permissions   String    @default("[]")
+  isSystem      Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  users         UserRoleAssignment[]
+}
+
+model UserRoleAssignment {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation("UserRoles", fields: [userId], references: [id], onDelete: Cascade)
+  roleId        String
+  role          Role      @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  assignedBy    String?
+  createdAt     DateTime  @default(now())
+
+  @@unique([userId, roleId])
+  @@index([userId])
+  @@index([roleId])
+}
+
+// ───────────────────────────────────────────────────────────
+// DYNAMIC MENUS
+// ───────────────────────────────────────────────────────────
+
+model MenuItem {
+  id            String    @id @default(cuid())
+  title         String
+  url           String?
+  icon          String?
+  parentId      String?
+  parent        MenuItem?  @relation("MenuItemHierarchy", fields: [parentId], references: [id])
+  children      MenuItem[] @relation("MenuItemHierarchy")
+
+  menuLocation  String    @default("main")
+  target        String    @default("_self")
+  sortOrder     Int       @default(0)
+  isVisible     Boolean   @default(true)
+  isOpenInNew   Boolean   @default(false)
+
+  roles         String    @default("[]")
+  locale        String?
+
+  status        String    @default("PUBLISHED")
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([menuLocation])
+  @@index([sortOrder])
+  @@index([parentId])
+  @@index([status])
+}
