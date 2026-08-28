@@ -59,3 +59,4 @@ server.log
 # Skills directory
 /skills/
 opencode.json
+agent-ctx
