@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { Calendar, Clock, Eye, Heart, Bookmark, Share2, User, ChevronRight, MessageSquare, BookOpen } from 'lucide-react';
 import { EmptyState } from '@/components/shared/empty-state';
+import { safeJsonLd } from '@/lib/security/sanitization';
 
 const SITE_URL = 'https://zabanyar.com';
 
@@ -102,7 +103,7 @@ export default function BlogArticlePage() {
 
   const jsonLdString = useMemo(() => {
     if (!article) return null;
-    return JSON.stringify(buildArticleJsonLd(article));
+    return safeJsonLd(buildArticleJsonLd(article));
   }, [article]);
 
   if (loading) {

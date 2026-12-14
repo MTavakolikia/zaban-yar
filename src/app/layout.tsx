@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/shared/theme-provider";
 import { AppShell } from "@/components/shared/app-shell";
+import { safeJsonLd } from "@/lib/security/sanitization";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -53,11 +55,15 @@ export const viewport: Viewport = {
   ],
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // CSP nonce is generated per request in middleware. Next.js applies it to its
+  // own scripts; application inline scripts must opt in explicitly.
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
+
   return (
     <html lang="fa" dir="rtl" suppressHydrationWarning>
       <head>
@@ -71,14 +77,16 @@ export default function RootLayout({
             is removed on DOMContentLoaded, so React never sees an inline style
             mismatch on <body>. */}
         <script
+          nonce={nonce}
           dangerouslySetInnerHTML={{
             __html: `!function(){try{var t=localStorage.getItem('zabanyar-theme'),d=window.matchMedia('(prefers-color-scheme:dark)').matches;t==='dark'||(!t&&d)?document.documentElement.classList.add('dark'):document.documentElement.classList.remove('dark')}catch(e){}var s=document.createElement('style');s.id='zf';s.textContent='body{opacity:0}';document.head.appendChild(s);document.addEventListener('DOMContentLoaded',function(){var e=document.getElementById('zf');if(e)e.remove()})}()`,
           }}
         />
         <script
+          nonce={nonce}
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
+            __html: safeJsonLd({
               "@context": "https://schema.org",
               "@type": "EducationalOrganization",
               name: "زبان‌یار",

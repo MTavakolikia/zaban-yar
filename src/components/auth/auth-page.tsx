@@ -634,10 +634,7 @@ const DEV_ACCOUNTS = [
 
 function isDevMode(): boolean {
   if (typeof window === 'undefined') return false;
-  return (
-    process.env.NODE_ENV === 'development' ||
-    !((window as any).__NEXT_DATA__?.runtimeConfig?.devMode)
-  );
+  return process.env.NODE_ENV === 'development' && process.env.NEXT_PUBLIC_ALLOW_DEV_LOGIN === 'true';
 }
 
 function DevLoginButtons({ onFill }: { onFill: (_email: string, _role: string) => void }) {
@@ -701,11 +698,9 @@ function DevLoginButtons({ onFill }: { onFill: (_email: string, _role: string) =
 function LoginForm({
   onSwitchToRegister,
   onForgotPassword,
-  onDevFill,
 }: {
   onSwitchToRegister: () => void;
   onForgotPassword: () => void;
-  onDevFill: (_email: string, _role: string) => void;
 }) {
   const { t } = useTranslation();
   const { login } = useAuth();
@@ -714,24 +709,30 @@ function LoginForm({
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [remember, setRemember] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    const name = email.split('@')[0] || 'User';
-    login({ id: 'demo-user', name, email, role: 'STUDENT' });
-    setView('student-dashboard');
+    if (pending) return;
+    setError(null);
+    setPending(true);
+    try {
+      const result = await login({ email, password, remember });
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      setView('student-dashboard');
+    } finally {
+      setPending(false);
+    }
   };
 
   const handleDevFill = useCallback((devEmail: string, _role: string) => {
     setEmail(devEmail);
     setPassword('demo-password');
   }, []);
-
-  /* eslint-disable react-hooks/set-state-in-effect */
-  useEffect(() => {
-    handleDevFill('admin', 'admin');
-    onDevFill('admin', 'admin');
-  }, [onDevFill, handleDevFill]);
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4" noValidate>
@@ -792,9 +793,18 @@ function LoginForm({
         </div>
       </div>
 
+      {/* Error */}
+      {error && (
+        <p role="alert" className="rounded-xl border border-destructive/20 bg-destructive/5 px-3 py-2 text-xs text-destructive">
+          {error}
+        </p>
+      )}
+
       {/* Submit */}
       <div className="pt-1">
-        <GradientButton>{t('auth', 'loginButton')}</GradientButton>
+        <GradientButton disabled={pending}>
+          {pending ? '…' : t('auth', 'loginButton')}
+        </GradientButton>
       </div>
 
       {/* Social */}
@@ -825,13 +835,11 @@ function LoginForm({
 
 function RegisterForm({
   onSwitchToLogin,
-  onDevFill,
 }: {
   onSwitchToLogin: () => void;
-  onDevFill: (_email: string, _role: string) => void;
 }) {
   const { t } = useTranslation();
-  const { login } = useAuth();
+  const { register } = useAuth();
   const { setView } = useNavigation();
   const [showPass, setShowPass] = useState(false);
   const [showConfirmPass, setShowConfirmPass] = useState(false);
@@ -841,28 +849,49 @@ function RegisterForm({
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [terms, setTerms] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
 
   const { level: _passStrength } = getPasswordStrength(password);
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    login({ id: 'demo-user', name, email, role: 'STUDENT' });
-    setView('student-dashboard');
+    if (pending) return;
+    setError(null);
+
+    if (!terms) {
+      setError(t('auth', 'termsAgree'));
+      return;
+    }
+    if (password !== confirmPassword) {
+      setError(t('auth', 'passwordMismatch'));
+      return;
+    }
+
+    setPending(true);
+    try {
+      const result = await register({
+        name,
+        email,
+        password,
+        phone: phone.trim() ? phone.trim() : undefined,
+      });
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      setView('student-dashboard');
+    } finally {
+      setPending(false);
+    }
   };
 
   const handleDevFill = useCallback((devEmail: string, _role: string) => {
     setName(devEmail.split('@')[0] || 'User');
-    setEmail(devEmail);
+    setEmail(devEmail.includes('@') ? devEmail : `${devEmail}@zabanyar.com`);
     setPassword('demo-password');
     setConfirmPassword('demo-password');
   }, []);
-
-  /* eslint-disable react-hooks/set-state-in-effect */
-  useEffect(() => {
-    handleDevFill('admin', 'admin');
-    onDevFill('admin', 'admin');
-  }, [onDevFill, handleDevFill]);
-  /* eslint-enable react-hooks/set-state-in-effect */
 
   return (
     <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
@@ -957,9 +986,18 @@ function RegisterForm({
         </Label>
       </div>
 
+      {/* Error */}
+      {error && (
+        <p role="alert" className="rounded-xl border border-destructive/20 bg-destructive/5 px-3 py-2 text-xs text-destructive">
+          {error}
+        </p>
+      )}
+
       {/* Submit */}
       <div className="pt-0.5">
-        <GradientButton>{t('auth', 'registerButton')}</GradientButton>
+        <GradientButton disabled={pending}>
+          {pending ? '…' : t('auth', 'registerButton')}
+        </GradientButton>
       </div>
 
       {/* Social */}
@@ -1194,11 +1232,6 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' | 'forgot-passwo
   const activeTab = isLogin ? 'login' : 'register';
   const showTabs = mode !== 'forgot-password' && mode !== 'verify-email';
 
-  // Callback refs for dev fill (no-op)
-  const handleDevFill = useCallback((_email: string, _role: string) => {
-    // Dev fill handled inside forms
-  }, []);
-
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -1292,14 +1325,12 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' | 'forgot-passwo
                         setView('auth-register');
                       }}
                       onForgotPassword={() => setView('auth-forgot-password')}
-                      onDevFill={handleDevFill}
                     />
                   ) : (
                     <RegisterForm
                       onSwitchToLogin={() => {
                         setView('auth-login');
                       }}
-                      onDevFill={handleDevFill}
                     />
                   )}
                 </div>

@@ -1,7 +1,11 @@
 import { db } from '@/lib/db';
+import { guardApiRequest } from '@/lib/security/api-guard';
 import { NextResponse } from 'next/server';
 
-export async function GET() {
+export async function GET(request: Request) {
+  const guard = await guardApiRequest(request, 'public-read', { allowedMethods: ['GET'] });
+  if (!guard.ok) return guard.response;
+
   try {
     const categories = await db.blogCategory.findMany({
       where: { isActive: true },

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { guardApiRequest } from '@/lib/security/api-guard';
 import { db } from '@/lib/db';
 
 /**
@@ -10,6 +11,9 @@ export async function GET(
   request: Request,
   { params }: { params: Promise<{ slug: string }> }
 ) {
+  const guard = await guardApiRequest(request, 'public-read', { allowedMethods: ['GET'] });
+  if (!guard.ok) return guard.response;
+
   try {
     const { slug } = await params;
 

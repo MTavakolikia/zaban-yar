@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { guardApiRequest } from '@/lib/security/api-guard';
 import { db } from '@/lib/db';
 
 /**
@@ -6,7 +7,10 @@ import { db } from '@/lib/db';
  * Response shape (backward compatible):
  * [{ id, name, nameEn, code, flag, direction, tutorCount }, ...]
  */
-export async function GET() {
+export async function GET(request: Request) {
+  const guard = await guardApiRequest(request, 'public-read', { allowedMethods: ['GET'] });
+  if (!guard.ok) return guard.response;
+
   try {
     const languages = await db.language.findMany({
       where: { isActive: true },

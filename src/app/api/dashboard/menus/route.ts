@@ -1,6 +1,7 @@
 import { db } from '@/lib/db';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSessionUser, isAdminUser } from '@/lib/auth';
+import { guardApiRequest } from '@/lib/security/api-guard';
 
 // --- Validation helpers ---
 const ALLOWED_TARGETS = ['_self', '_blank', '_parent', '_top'];
@@ -25,10 +26,16 @@ async function requireAdmin(req: NextRequest) {
 
 // GET — list all menu items (public can filter by location/status=PUBLISHED, admin sees all)
 export async function GET(req: NextRequest) {
+  const guard = await guardApiRequest(req, 'public-read', { allowedMethods: ['GET'] });
+  if (!guard.ok) return guard.response;
+
   try {
     const { searchParams } = new URL(req.url);
     const location = searchParams.get('location') || undefined;
     const status = searchParams.get('status') || undefined;
+
+    const user = await getSessionUser(req);
+    const isAdmin = user ? await isAdminUser(user.id) : false;
 
     const where: Record<string, unknown> = {};
     if (location) {
@@ -37,23 +44,28 @@ export async function GET(req: NextRequest) {
       }
       where.menuLocation = location;
     }
-    if (status) {
-      if (!ALLOWED_STATUS.includes(status)) {
-        return NextResponse.json({ error: 'Invalid status' }, { status: 400 });
+
+    // Authorization first: unauthenticated and non-admin callers can never read
+    // draft/archived menu items, regardless of the query string.
+    if (isAdmin) {
+      if (status) {
+        if (!ALLOWED_STATUS.includes(status)) {
+          return NextResponse.json({ error: 'Invalid status' }, { status: 400 });
+        }
+        where.status = status;
       }
-      where.status = status;
     } else {
-      // Non-admin users only see PUBLISHED by default
-      const user = await getSessionUser(req);
-      const isAdmin = user ? await isAdminUser(user.id) : false;
-      if (!isAdmin) where.status = 'PUBLISHED';
+      where.status = 'PUBLISHED';
     }
 
     const items = await db.menuItem.findMany({
       where,
       orderBy: [{ sortOrder: 'asc' }, { createdAt: 'desc' }],
       include: {
-        children: { orderBy: { sortOrder: 'asc' } },
+        children: {
+          where: isAdmin ? undefined : { status: 'PUBLISHED' },
+          orderBy: { sortOrder: 'asc' },
+        },
         parent: { select: { id: true, title: true } },
       },
     });

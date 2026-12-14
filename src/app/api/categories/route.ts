@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { guardApiRequest } from '@/lib/security/api-guard';
 import { db } from '@/lib/db';
 
 /**
@@ -6,7 +7,10 @@ import { db } from '@/lib/db';
  * Response shape (backward compatible):
  * Category[]
  */
-export async function GET() {
+export async function GET(request: Request) {
+  const guard = await guardApiRequest(request, 'public-read', { allowedMethods: ['GET'] });
+  if (!guard.ok) return guard.response;
+
   try {
     const categories = await db.category.findMany({
       where: { isActive: true },

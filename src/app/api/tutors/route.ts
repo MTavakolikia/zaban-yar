@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { guardApiRequest } from '@/lib/security/api-guard';
 import { db } from '@/lib/db';
 
 /**
@@ -10,6 +11,9 @@ import { db } from '@/lib/db';
  * { tutors: TutorProfile[], total: number, limit: number, offset: number }
  */
 export async function GET(request: Request) {
+  const guard = await guardApiRequest(request, 'public-read', { allowedMethods: ['GET'] });
+  if (!guard.ok) return guard.response;
+
   try {
     const { searchParams } = new URL(request.url);
     const language = (searchParams.get('language') || '').trim().slice(0, 64);

@@ -1,59 +1,60 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { db } from '@/lib/db';
+import { guardApiRequest, securityErrorResponse } from '@/lib/security/api-guard';
+import { readJson } from '@/lib/security/validation';
+import { LIMITS } from '@/lib/security/config';
+import { hashForLog } from '@/lib/security/logging/security-logger';
 
-function isValidEmail(email: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && email.length <= 254;
-}
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
 
-// Simple in-memory rate limit (per IP, 5 per minute)
-const rateLimit = new Map<string, { count: number; resetAt: number }>();
-
-function checkRateLimit(ip: string): boolean {
-  const now = Date.now();
-  const entry = rateLimit.get(ip);
-  if (!entry || now > entry.resetAt) {
-    rateLimit.set(ip, { count: 1, resetAt: now + 60_000 });
-    return true;
-  }
-  if (entry.count >= 5) return false;
-  entry.count += 1;
-  return true;
-}
+const newsletterSchema = z.object({
+  email: z.string().trim().toLowerCase().email().max(254),
+  locale: z.enum(['fa', 'en']).default('fa'),
+});
 
 export async function POST(req: NextRequest) {
+  // Distributed per-IP rate limit; secure client address extraction.
+  const guard = await guardApiRequest(req, 'newsletter', { allowedMethods: ['POST'] });
+  if (!guard.ok) return guard.response;
+
   try {
-    const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
-    if (!checkRateLimit(ip)) {
-      return NextResponse.json({ error: 'Too many requests, try again later' }, { status: 429 });
-    }
+    const body = await readJson(req, newsletterSchema, {
+      maxBytes: Math.min(LIMITS.bodyBytes.write, 2 * 1024),
+    });
 
-    const body = await req.json().catch(() => ({}));
-    const emailRaw = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
-    const locale = typeof body.locale === 'string' ? body.locale.slice(0, 10) : 'fa';
-
-    if (!emailRaw || !isValidEmail(emailRaw)) {
-      return NextResponse.json({ error: 'Invalid email address' }, { status: 400 });
-    }
-
-    // Store in SiteSetting or create a simple record; use AuditLog for now and SiteSetting upsert
-    // Check if already subscribed
-    const existing = await db.siteSetting.findUnique({ where: { key: `newsletter:${emailRaw}` } });
+    const key = `newsletter:${body.email}`;
+    const existing = await db.siteSetting.findUnique({ where: { key } });
     if (existing) {
-      return NextResponse.json({ message: 'Already subscribed', alreadySubscribed: true });
+      // Do not disclose subscription state to arbitrary callers.
+      return NextResponse.json(
+        { message: 'If this address was not subscribed, it has now been added.' },
+        { status: 200, headers: { 'Cache-Control': 'no-store' } }
+      );
     }
 
     await db.siteSetting.create({
       data: {
-        key: `newsletter:${emailRaw}`,
-        value: JSON.stringify({ email: emailRaw, locale, subscribedAt: new Date().toISOString(), ip }),
+        key,
+        value: JSON.stringify({
+          email: body.email,
+          locale: body.locale,
+          subscribedAt: new Date().toISOString(),
+          // Store a truncated hash rather than the raw address for abuse
+          // correlation (data-minimisation / privacy).
+          ipHash: await hashForLog(guard.ip),
+        }),
         type: 'newsletter',
         group: 'newsletter',
       },
     });
 
-    return NextResponse.json({ message: 'Subscribed successfully' }, { status: 201 });
+    return NextResponse.json(
+      { message: 'If this address was not subscribed, it has now been added.' },
+      { status: 201, headers: { 'Cache-Control': 'no-store' } }
+    );
   } catch (error) {
-    console.error('newsletter POST error:', error);
-    return NextResponse.json({ error: 'Failed to subscribe' }, { status: 500 });
+    return securityErrorResponse(error, guard.requestId);
   }
 }

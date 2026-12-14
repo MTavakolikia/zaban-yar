@@ -127,43 +127,129 @@ if (typeof window !== 'undefined') {
   });
 }
 
-// ─── Auth Store (with cookie persistence) ─────────────────────────────────────
-interface AuthState {
-  isAuthenticated: boolean;
-  user: {
-    id: string;
-    name: string;
-    email: string;
-    role: string;
-    avatar?: string;
-  } | null;
-  login: (user: NonNullable<AuthState['user']>) => void;
-  logout: () => void;
+// ─── Auth Store ───────────────────────────────────────────────────────────────
+//
+// The session cookie is HttpOnly and signed by the server. The client never
+// writes or reads the token; it only keeps a non-sensitive copy of the public
+// user profile for rendering and re-hydrates from /api/auth/session.
+export interface AuthUser {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  avatar?: string;
 }
 
-function setSessionCookie(userId: string) {
-  if (typeof document === 'undefined') return;
-  // Store userId as simple session for dev; production should use httpOnly JWT from server
-  const value = btoa(JSON.stringify({ id: userId }));
-  document.cookie = `__session=${encodeURIComponent(value)}; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Lax`;
+type AuthActionResult = { ok: true } | { ok: false; error: string };
+
+interface AuthState {
+  isAuthenticated: boolean;
+  isLoading: boolean;
+  user: AuthUser | null;
+  hydrate: () => Promise<void>;
+  login: (credentials: {
+    email: string;
+    password: string;
+    remember?: boolean;
+  }) => Promise<AuthActionResult>;
+  register: (input: {
+    name: string;
+    email: string;
+    password: string;
+    phone?: string;
+  }) => Promise<AuthActionResult>;
+  logout: () => Promise<void>;
 }
-function clearSessionCookie() {
-  if (typeof document === 'undefined') return;
-  document.cookie = `__session=; path=/; max-age=0; SameSite=Lax`;
+
+async function readError(response: Response): Promise<string> {
+  try {
+    const data = (await response.json()) as { error?: string };
+    if (typeof data.error === 'string' && data.error.length > 0) return data.error;
+  } catch {
+    /* ignore malformed error body */
+  }
+  return 'Something went wrong. Please try again.';
 }
 
 export const useAuth = create<AuthState>((set) => ({
   isAuthenticated: false,
+  isLoading: true,
   user: null,
-  login: (user) => {
-    set({ isAuthenticated: true, user });
-    setSessionCookie(user.id);
+
+  hydrate: async () => {
+    try {
+      const response = await fetch('/api/auth/session', {
+        method: 'GET',
+        credentials: 'same-origin',
+        cache: 'no-store',
+      });
+      if (!response.ok) {
+        set({ isAuthenticated: false, user: null, isLoading: false });
+        return;
+      }
+      const data = (await response.json()) as { user: AuthUser | null };
+      set({
+        isAuthenticated: Boolean(data.user),
+        user: data.user ?? null,
+        isLoading: false,
+      });
+    } catch {
+      set({ isLoading: false });
+    }
   },
-  logout: () => {
-    set({ isAuthenticated: false, user: null });
-    clearSessionCookie();
+
+  login: async (credentials) => {
+    try {
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(credentials),
+      });
+      if (!response.ok) return { ok: false, error: await readError(response) };
+      const data = (await response.json()) as { user: AuthUser };
+      set({ isAuthenticated: true, user: data.user, isLoading: false });
+      return { ok: true };
+    } catch {
+      return { ok: false, error: 'Network error. Please try again.' };
+    }
+  },
+
+  register: async (input) => {
+    try {
+      const response = await fetch('/api/auth/register', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(input),
+      });
+      if (!response.ok) return { ok: false, error: await readError(response) };
+      const data = (await response.json()) as { user: AuthUser };
+      set({ isAuthenticated: true, user: data.user, isLoading: false });
+      return { ok: true };
+    } catch {
+      return { ok: false, error: 'Network error. Please try again.' };
+    }
+  },
+
+  logout: async () => {
+    try {
+      await fetch('/api/auth/logout', {
+        method: 'POST',
+        credentials: 'same-origin',
+      });
+    } catch {
+      /* the local state is cleared regardless */
+    }
+    set({ isAuthenticated: false, user: null, isLoading: false });
   },
 }));
+
+// Re-hydrate the public user profile from the signed server session once the
+// store is first created in the browser. Failures leave the user signed out.
+if (typeof window !== 'undefined') {
+  void useAuth.getState().hydrate();
+}
 
 // ─── Locale Store ───────────────────────────────────
 interface LocaleState {

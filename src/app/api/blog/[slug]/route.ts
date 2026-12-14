@@ -1,5 +1,8 @@
 import { db } from '@/lib/db';
 import { NextRequest, NextResponse } from 'next/server';
+import { guardApiRequest, securityErrorResponse } from '@/lib/security/api-guard';
+import { sanitizeRichHtml } from '@/lib/security/sanitize-html';
+import { sanitizePlainText } from '@/lib/security/sanitization';
 
 function toArticleDTO(raw: Record<string, unknown>) {
   const author = raw.author as { id: string; name: string | null; displayName: string | null; avatar: string | null } | undefined;
@@ -8,10 +11,12 @@ function toArticleDTO(raw: Record<string, unknown>) {
 
   return {
     id: String(raw.id),
-    title: String(raw.title),
+    title: sanitizePlainText(raw.title, 300),
     slug: String(raw.slug),
-    excerpt: raw.excerpt ? String(raw.excerpt) : null,
-    content: String(raw.content ?? ''),
+    excerpt: raw.excerpt ? sanitizePlainText(raw.excerpt, 600) : null,
+    // Rich content is sanitised at the trust boundary before it reaches any
+    // dangerouslySetInnerHTML sink on the public site.
+    content: sanitizeRichHtml(raw.content),
     coverImage: raw.coverImage ? String(raw.coverImage) : null,
     category: category ?? null,
     categoryName: category?.name ?? '',
@@ -49,6 +54,9 @@ function toRelatedDTO(raw: Record<string, unknown>) {
 }
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
+  const guard = await guardApiRequest(req, 'public-read', { allowedMethods: ['GET'] });
+  if (!guard.ok) return guard.response;
+
   try {
     const { slug } = await params;
     const post = await db.blogPost.findUnique({

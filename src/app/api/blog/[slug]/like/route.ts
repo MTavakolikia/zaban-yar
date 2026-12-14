@@ -1,8 +1,12 @@
 import { db } from '@/lib/db';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/auth';
+import { guardApiRequest } from '@/lib/security/api-guard';
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
+  const guard = await guardApiRequest(req, 'user-write', { allowedMethods: ['POST'] });
+  if (!guard.ok) return guard.response;
+
   try {
     const { slug } = await params;
     const sessionUser = await getSessionUser(req);
@@ -39,6 +43,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ slu
 }
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
+  const guard = await guardApiRequest(req, 'public-read', { allowedMethods: ['GET'] });
+  if (!guard.ok) return guard.response;
+
   try {
     const { slug } = await params;
     const sessionUser = await getSessionUser(req);

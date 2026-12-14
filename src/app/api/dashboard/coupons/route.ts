@@ -1,8 +1,12 @@
 import { db } from '@/lib/db';
+import { guardApiRequest } from '@/lib/security/api-guard';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSessionUser, isAdminUser } from '@/lib/auth';
 
 export async function GET(req: NextRequest) {
+  const guard = await guardApiRequest(req, 'dashboard-read', { allowedMethods: ['GET'] });
+  if (!guard.ok) return guard.response;
+
   try {
     const user = await getSessionUser(req);
     if (!user) return NextResponse.json({ error: 'Unauthorized', code: 'UNAUTHORIZED' }, { status: 401 });
@@ -18,6 +22,9 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const guard = await guardApiRequest(req, 'admin-write', { allowedMethods: ['POST'] });
+  if (!guard.ok) return guard.response;
+
   try {
     const user = await getSessionUser(req);
     if (!user) return NextResponse.json({ error: 'Unauthorized', code: 'UNAUTHORIZED' }, { status: 401 });

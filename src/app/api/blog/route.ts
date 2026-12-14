@@ -1,4 +1,5 @@
 import { db } from '@/lib/db';
+import { guardApiRequest } from '@/lib/security/api-guard';
 import { NextRequest, NextResponse } from 'next/server';
 
 interface PostDTO {
@@ -52,6 +53,9 @@ function toPostDTO(raw: Record<string, unknown>): PostDTO {
 }
 
 export async function GET(req: NextRequest) {
+  const guard = await guardApiRequest(req, 'public-read', { allowedMethods: ['GET'] });
+  if (!guard.ok) return guard.response;
+
   try {
     const url = new URL(req.url);
     const searchRaw = (url.searchParams.get('search') || '').trim().slice(0, 100);
