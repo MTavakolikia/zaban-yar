@@ -10,7 +10,7 @@ test('per-endpoint limits are enforced and expose retry metadata', async () => {
   // No Redis in the test environment: the conservative fallback enforces half
   // of the configured limit per instance.
   const expected = Math.max(1, Math.floor(RATE_LIMIT.enabled ? 5 / 2 : 5));
-  const results = [];
+  const results: Awaited<ReturnType<typeof checkRateLimit>>[] = [];
   for (let i = 0; i < expected + 1; i += 1) {
     results.push(await checkRateLimit('auth-login', { ip, account: 'account-hash' }));
   }
