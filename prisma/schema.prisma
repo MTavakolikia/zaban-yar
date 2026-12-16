@@ -1,8 +1,3 @@
-// ═══════════════════════════════════════════════════════════
-// ZabanYar - Enterprise Language Learning Marketplace
-// Database Schema (PostgreSQL)
-// ═══════════════════════════════════════════════════════════
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -191,7 +186,7 @@ model Category {
   description String?
   icon        String?
   parentId    String?
-  parent      Category?  @relation("CategoryHierarchy", fields: [parentId], references: [id])
+  parent      Category?  @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   children    Category[] @relation("CategoryHierarchy")
   languageId  String?
   language    Language?  @relation(fields: [languageId], references: [id])
@@ -456,7 +451,7 @@ model BlogCategory {
   description   String?
   coverImage    String?
   parentId      String?
-  parent        BlogCategory?  @relation("BlogCategoryHierarchy", fields: [parentId], references: [id])
+  parent        BlogCategory?  @relation("BlogCategoryHierarchy", fields: [parentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   children      BlogCategory[] @relation("BlogCategoryHierarchy")
   sortOrder     Int       @default(0)
   isActive      Boolean   @default(true)
@@ -552,7 +547,7 @@ model BlogComment {
   content       String
   status        String    @default("PENDING")
   parentId      String?
-  parent        BlogComment?  @relation("CommentReplies", fields: [parentId], references: [id])
+  parent        BlogComment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   replies       BlogComment[] @relation("CommentReplies")
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
@@ -787,7 +782,7 @@ model MenuItem {
   url           String?
   icon          String?
   parentId      String?
-  parent        MenuItem?  @relation("MenuItemHierarchy", fields: [parentId], references: [id])
+  parent        MenuItem?  @relation("MenuItemHierarchy", fields: [parentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   children      MenuItem[] @relation("MenuItemHierarchy")
 
   menuLocation  String    @default("main")

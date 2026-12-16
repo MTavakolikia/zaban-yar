@@ -5,9 +5,13 @@
 // roles, menu items, CMS pages
 // ═══════════════════════════════════════════════════════════
 
+import 'dotenv/config';
 import { PrismaClient } from '@prisma/client';
+import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3';
 
-const prisma = new PrismaClient();
+const databaseUrl = process.env.DATABASE_URL?.trim() || 'file:./db/custom.db';
+const adapter = new PrismaBetterSqlite3({ url: databaseUrl });
+const prisma = new PrismaClient({ adapter });
 
 // ──────────────────────────────────────────────────────────
 // Data Definitions

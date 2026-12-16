@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client'
+import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3'
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined
@@ -11,7 +12,7 @@ const globalForPrisma = globalThis as unknown as {
  * was previously committed to this file and must be treated as compromised
  * (rotate the database password and purge this file from VCS history).
  */
-function requireDatabaseUrl(): string | undefined {
+function requireDatabaseUrl(): string {
   const url = process.env.DATABASE_URL?.trim()
   if (url) return url
   if (process.env.NODE_ENV === 'production') {
@@ -24,9 +25,10 @@ function requireDatabaseUrl(): string | undefined {
 export const DATABASE_URL = requireDatabaseUrl()
 
 function createClient(): PrismaClient {
+  const adapter = new PrismaBetterSqlite3({ url: DATABASE_URL })
   return new PrismaClient({
+    adapter,
     log: process.env.NODE_ENV === 'development' ? ['warn', 'error'] : ['error'],
-    ...(DATABASE_URL ? { datasources: { db: { url: DATABASE_URL } } } : {}),
   })
 }
 
