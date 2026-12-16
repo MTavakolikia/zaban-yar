@@ -215,7 +215,6 @@ export function assertProductionEnvironment(): void {
   if (!RATE_LIMIT.redisUrl) {
     // Do not crash: the limiter degrades to a conservative in-process fallback
     // and emits alerts. Documented in SECURITY_DEPLOYMENT.md.
-    // eslint-disable-next-line no-console
     console.warn(
       '[security] REDIS_URL is not configured. Distributed rate limiting is DISABLED; a conservative per-instance fallback will be used. Configure Redis before production traffic.'
     );

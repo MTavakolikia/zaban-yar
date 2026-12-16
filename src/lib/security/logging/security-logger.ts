@@ -70,7 +70,6 @@ function emit(level: SecurityLogLevel, event: string, fields: Record<string, unk
   };
   const serialised = JSON.stringify(line);
   if (level === 'error' || level === 'warn') {
-    // eslint-disable-next-line no-console
     console.error(serialised);
   } else {
     // eslint-disable-next-line no-console
@@ -140,7 +139,6 @@ export function reportSecurityIncident(
     signal: controller.signal,
   })
     .catch((error: unknown) => {
-      // eslint-disable-next-line no-console
       console.error(
         JSON.stringify({
           timestamp: new Date().toISOString(),
