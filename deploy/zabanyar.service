@@ -1,0 +1,43 @@
+[Unit]
+Description=ZabanYar Next.js application
+Documentation=file:///srv/zabanyar/SECURITY_DEPLOYMENT.md
+After=network-online.target redis-server.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=zabanyar
+Group=zabanyar
+WorkingDirectory=/srv/zabanyar
+EnvironmentFile=/etc/zabanyar/zabanyar.env
+Environment=NODE_ENV=production
+Environment=PORT=3000
+Environment=HOSTNAME=127.0.0.1
+ExecStart=/usr/bin/node .next/standalone/server.js
+Restart=always
+RestartSec=5
+
+# Hardening
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+LockPersonality=true
+MemoryDenyWriteExecute=false   # Node/V8 JIT requires executable memory
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+ReadWritePaths=/srv/zabanyar/.next/cache /srv/zabanyar/db
+LimitNOFILE=65535
+OOMPolicy=stop
+
+# Restart burst protection
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Install]
+WantedBy=multi-user.target

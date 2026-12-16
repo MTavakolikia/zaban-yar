@@ -1,0 +1,52 @@
+# Caddyfile — automatic TLS, HTTP→HTTPS, security headers.
+#
+# Usage:
+#   sudo cp deploy/Caddyfile /etc/caddy/Caddyfile
+#   sudo systemctl reload caddy
+#
+# Replace zabanyar.com with your domain and keep the reverse_proxy target
+# pointing at the loopback Next.js server.
+
+{
+	email admin@zabanyar.com
+	# Uncomment for staging / local testing:
+	# auto_https off
+}
+
+zabanyar.com, www.zabanyar.com {
+	encode zstd gzip
+
+	header {
+		# The app also sets these; keeping them here protects static assets too.
+		Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Frame-Options "DENY"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		-Server
+	}
+
+	# Block common scanner paths early.
+	@scanners path /.env /.git* /wp-admin* /phpmyadmin* /vendor/*
+	respond @scanners 404
+
+	# Long-lived immutable assets.
+	@immutable path /_next/static/* /fonts/* /images/*
+	header @immutable Cache-Control "public, max-age=31536000, immutable"
+
+	reverse_proxy 127.0.0.1:3000 {
+		# Overwrite (not append) so clients cannot spoof their own address.
+		header_up X-Real-IP {remote_host}
+		header_up X-Forwarded-For {remote_host}
+		header_up X-Forwarded-Proto {scheme}
+		header_up Host {host}
+	}
+
+	log {
+		output file /var/log/caddy/zabanyar.access.log {
+			roll_size 50MiB
+			roll_keep 10
+		}
+		format json
+	}
+}
