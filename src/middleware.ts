@@ -14,11 +14,6 @@ import { logSecurityEvent } from '@/lib/security/logging/security-logger';
  * treats cookie presence alone as authentication.
  */
 
-function wantsHtml(request: NextRequest): boolean {
-  const accept = request.headers.get('accept') ?? '';
-  return accept.includes('text/html') || accept.includes('application/xhtml+xml');
-}
-
 function apiError(status: number, code: string, message: string): NextResponse {
   return NextResponse.json(
     { error: message, code },
@@ -93,16 +88,12 @@ export async function middleware(request: NextRequest) {
 
   const response = NextResponse.next({ request: { headers: requestHeaders } });
 
-  if (wantsHtml(request)) {
-    const headers = securityHeaders({ nonce, html: true });
-    for (const [key, value] of Object.entries(headers)) {
-      response.headers.set(key, value);
-    }
-  } else {
-    const headers = securityHeaders({ html: false });
-    for (const [key, value] of Object.entries(headers)) {
-      response.headers.set(key, value);
-    }
+  // Every non-API route matched here is a document (static assets are excluded
+  // by the matcher), so CSP is applied unconditionally rather than depending on
+  // a client-supplied Accept header.
+  const headers = securityHeaders({ nonce, html: true });
+  for (const [key, value] of Object.entries(headers)) {
+    response.headers.set(key, value);
   }
 
   response.headers.delete('x-powered-by');
